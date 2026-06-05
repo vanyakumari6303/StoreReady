@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:15-alpine #image: postgres:17-alpine
+    container_name: storeready_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: storeready
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: storeready_backend
+    restart: always
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/storeready
+      - ENVIRONMENT=development
+      - JWT_SECRET_KEY=dev_secret_key_for_jwt_auth_must_change_in_production
+      - BACKEND_CORS_ORIGINS=http://localhost:3000,http://localhost:8000
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./backend:/workspace
+    depends_on:
+      - db
+
+volumes:
+  postgres_data:
