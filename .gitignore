@@ -1,5 +1,3 @@
-clearc;# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
 # dependencies
 /node_modules
 /.pnp
@@ -30,8 +28,10 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files
+.env
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -44,9 +44,12 @@ next-env.d.ts
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.coverage
 
-# Alembic / migrations cache
+# Coverage
+.coverage
+htmlcov/
+
+# Alembic / Python cache
 */__pycache__/
 
 # Database backups
@@ -55,3 +58,6 @@ __pycache__/
 # IDE
 .vscode/
 .idea/
+
+# Logs
+*.log
