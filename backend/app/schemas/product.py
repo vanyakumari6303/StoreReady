@@ -16,7 +16,6 @@ class ProductBase(BaseModel):
 
 class ProductCreate(ProductBase):
     supplier_id: Optional[UUID] = None
-    tenant_id: UUID
 
 
 class ProductUpdate(BaseModel):
