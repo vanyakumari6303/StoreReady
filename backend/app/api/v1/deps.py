@@ -92,14 +92,3 @@ async def get_current_user(
         raise AuthorizationException("User does not belong to this tenant")
 
     return user
-
-
-async def get_current_active_superuser(
-    current_user: User = Depends(get_current_user),
-) -> User:
-    """
-    Dependency that asserts the current user is a superuser.
-    """
-    if not current_user.is_superuser:
-        raise AuthorizationException("Not enough permissions")
-    return current_user

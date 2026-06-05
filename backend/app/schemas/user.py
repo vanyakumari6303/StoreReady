@@ -24,7 +24,6 @@ class UserInDBBase(UserBase):
     id: UUID
     tenant_id: UUID
     is_active: bool
-    is_superuser: bool
 
     model_config = ConfigDict(from_attributes=True)
 

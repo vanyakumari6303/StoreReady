@@ -1,15 +1,9 @@
-import enum
 import uuid
 from sqlalchemy import Enum, ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database.base_class import BaseModel
-
-
-class StoreStatus(str, enum.Enum):
-    ACTIVE = "active"
-    INACTIVE = "inactive"
-    SUSPENDED = "suspended"
+from app.models.enums import StoreStatus
 
 
 class Store(BaseModel):
