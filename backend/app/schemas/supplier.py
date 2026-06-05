@@ -25,6 +25,7 @@ class SupplierUpdate(BaseModel):
 
 class SupplierOut(SupplierBase):
     id: UUID
+    tenant_id: UUID
     is_verified: bool
     created_at: datetime
 

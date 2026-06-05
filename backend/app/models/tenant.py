@@ -42,3 +42,6 @@ class Tenant(BaseModel):
     products: Mapped[list["Product"]] = relationship(  # noqa: F821
         "Product", back_populates="tenant", cascade="all, delete-orphan"
     )
+    suppliers: Mapped[list["Supplier"]] = relationship(  # noqa: F821
+        "Supplier", back_populates="tenant", cascade="all, delete-orphan"
+    )
