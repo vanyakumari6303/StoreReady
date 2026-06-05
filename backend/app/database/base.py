@@ -7,3 +7,4 @@ from app.models.user import User          # noqa: F401
 from app.models.store import Store        # noqa: F401
 from app.models.supplier import Supplier  # noqa: F401
 from app.models.product import Product    # noqa: F401
+from app.models.inventory_transaction import InventoryTransaction  # noqa: F401

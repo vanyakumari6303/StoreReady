@@ -10,3 +10,7 @@ class StoreStatus(str, enum.Enum):
     ACTIVE = "active"
     INACTIVE = "inactive"
     SUSPENDED = "suspended"
+
+class TransactionType(str, enum.Enum):
+    IN = "in"
+    OUT = "out"
