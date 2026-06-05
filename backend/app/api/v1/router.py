@@ -5,11 +5,12 @@ from app.database.session import get_db
 from app.utils.responses import success_response, error_response
 
 api_router = APIRouter()
-from app.api.v1 import auth, stores, products, suppliers
+from app.api.v1 import auth, stores, products, suppliers, dashboard
 api_router.include_router(auth.router, prefix="/auth", tags=["auth"])
 api_router.include_router(stores.router, prefix="/stores", tags=["stores"])
 api_router.include_router(products.router, prefix="/products", tags=["products"])
 api_router.include_router(suppliers.router, prefix="/suppliers", tags=["suppliers"])
+api_router.include_router(dashboard.router, prefix="/dashboard", tags=["dashboard"])
 
 
 @api_router.get("/health", tags=["health"])
