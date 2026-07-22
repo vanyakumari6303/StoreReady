@@ -25,9 +25,21 @@ def mock_hashpw(password, salt):
 bcrypt.hashpw = mock_hashpw
 
 from app.core.config import settings
+settings.TESTING = True
 from app.database.base import Base
 from app.database.session import get_db
 from app.main import app
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
+
+
+@event.listens_for(Engine, "connect")
+def set_sqlite_pragma(dbapi_connection, connection_record):
+    print(">>> SQLite connect listener called! <<<")
+    # Enable foreign keys for SQLite connections
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
 
 
 test_engine = create_async_engine(
@@ -67,6 +79,9 @@ async def db_session() -> AsyncGenerator[AsyncSession, None]:
     async with TestSessionLocal() as session:
         yield session
         await session.rollback()
+        for table in reversed(Base.metadata.sorted_tables):
+            await session.execute(table.delete())
+        await session.commit()
 
 
 @pytest_asyncio.fixture

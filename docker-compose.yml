@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:15-alpine #image: postgres:17-alpine
+    image: postgres:15-alpine
     container_name: storeready_postgres
     restart: always
     environment:
@@ -20,15 +20,50 @@ services:
     restart: always
     environment:
       - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/storeready
-      - ENVIRONMENT=development
-      - JWT_SECRET_KEY=dev_secret_key_for_jwt_auth_must_change_in_production
-      - BACKEND_CORS_ORIGINS=http://localhost:3000,http://localhost:8000
+      - ENVIRONMENT=production
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-3ivHoHTpxr_jjtNYlv32BW1MYSm0dOn58pgFseIXrW4}
+      - BACKEND_CORS_ORIGINS=${BACKEND_CORS_ORIGINS:-http://localhost:3000,http://localhost:8000}
+      - RAZORPAY_ENABLED=${RAZORPAY_ENABLED:-False}
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID:-}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET:-}
+      - RAZORPAY_WEBHOOK_SECRET=${RAZORPAY_WEBHOOK_SECRET:-}
+      - SHIPPING_WEBHOOK_SECRET=${SHIPPING_WEBHOOK_SECRET:-secret-webhook-key}
+      - START_SCHEDULER=False
     ports:
       - "8001:8000"
-    volumes:
-      - ./backend:/workspace
     depends_on:
       - db
 
+  scheduler:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: storeready_scheduler
+    restart: always
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/storeready
+      - ENVIRONMENT=production
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-3ivHoHTpxr_jjtNYlv32BW1MYSm0dOn58pgFseIXrW4}
+      - BACKEND_CORS_ORIGINS=${BACKEND_CORS_ORIGINS:-http://localhost:3000,http://localhost:8000}
+      - RAZORPAY_ENABLED=${RAZORPAY_ENABLED:-False}
+      - RAZORPAY_KEY_ID=${RAZORPAY_KEY_ID:-}
+      - RAZORPAY_KEY_SECRET=${RAZORPAY_KEY_SECRET:-}
+      - RAZORPAY_WEBHOOK_SECRET=${RAZORPAY_WEBHOOK_SECRET:-}
+      - SHIPPING_WEBHOOK_SECRET=${SHIPPING_WEBHOOK_SECRET:-secret-webhook-key}
+      - START_SCHEDULER=True
+    depends_on:
+      - db
+
+  redis:
+    image: redis:7-alpine
+    container_name: storeready_redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
 volumes:
   postgres_data:
+  redis_data:
+

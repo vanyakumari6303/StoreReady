@@ -6,10 +6,11 @@ from app.models.inventory_transaction import InventoryTransaction
 from app.models.product import Product
 from app.models.enums import TransactionType
 from app.schemas.inventory_transaction import InventoryTransactionCreate
+from app.services.audit_log_service import create_audit_log
 
 
 async def create_transaction(
-    db: AsyncSession, tenant_id: uuid.UUID, data: InventoryTransactionCreate
+    db: AsyncSession, tenant_id: uuid.UUID, data: InventoryTransactionCreate, user_id: uuid.UUID
 ) -> InventoryTransaction:
     # Tenant-scoped product lookup
     result = await db.execute(
@@ -43,6 +44,21 @@ async def create_transaction(
         notes=data.notes,
     )
     db.add(transaction)
+    await db.flush()
+
+    await create_audit_log(
+        db=db,
+        tenant_id=tenant_id,
+        user_id=user_id,
+        action="create",
+        entity_type="inventory_transaction",
+        entity_id=transaction.id,
+        details={
+            "product_id": str(transaction.product_id),
+            "transaction_type": transaction.transaction_type,
+            "quantity": transaction.quantity,
+        },
+    )
 
     # Single commit: stock update + transaction creation are atomic
     await db.commit()

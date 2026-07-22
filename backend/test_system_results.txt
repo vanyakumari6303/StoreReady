@@ -1,0 +1,17 @@
+=== STDOUT ===
+============================= test session starts =============================
+collecting ... collected 7 items
+
+tests/test_system.py::test_health_endpoint PASSED                        [ 14%]
+tests/test_system.py::test_readiness_endpoint PASSED                     [ 28%]
+tests/test_system.py::test_readiness_endpoint_failed_scheduler PASSED    [ 42%]
+tests/test_system.py::test_metrics_endpoint PASSED                       [ 57%]
+tests/test_system.py::test_backup_flow PASSED                            [ 71%]
+tests/test_system.py::test_rate_limiting_auth PASSED                     [ 85%]
+tests/test_system.py::test_login_audit_logs PASSED                       [100%]
+
+============================== 7 passed in 3.34s ==============================
+
+=== STDERR ===
+(empty)
+=== RETURN CODE: 0 ===

@@ -1,0 +1,31 @@
+﻿C:/Users/vanya/.gemini/antigravity-ide/bin
+C:\Python313\Scripts\
+C:\Python313\
+C:\Program Files\Common Files\Oracle\Java\javapath
+C:\windows\system32
+C:\windows
+C:\windows\System32\Wbem
+C:\windows\System32\WindowsPowerShell\v1.0\
+C:\windows\System32\OpenSSH\
+C:\Program Files\HP\HP One Agent
+C:\ProgramData\chocolatey\bin
+C:\Program Files\nodejs\
+C:\Program Files\apache-maven-3.9.10\bin
+C:\Program Files\R\R-4.5.2\bin
+C:\Program Files\Git\cmd
+C:\Program Files\apache-maven-3.9.16\bin
+
+C:\Program Files\Docker\Docker\resources\bin
+C:\Program Files\MySQL\MySQL Shell 8.0\bin\
+C:\Users\vanya\AppData\Local\Microsoft\WindowsApps
+C:\Users\vanya\AppData\Local\Programs\Microsoft VS Code\bin
+C:\Users\vanya\AppData\Roaming\npm
+C:\Program Files\apache-maven-3.9.10\apache-maven-3.9.10\bin
+C:\Program Files\Java\jdk-21\bin
+C:\Program Files\apache-maven-3.9.11\apache-maven-3.9.11\bin
+C:\Users\vanya\AppData\Local\Programs\cursor\resources\app\bin
+C:\Users\vanya\AppData\Local\Programs\Ollama
+C:\Program Files (x86)\Nmap
+C:\Users\vanya\AppData\Local\Programs\Kiro\bin
+C:\Users\vanya\AppData\Local\Programs\Antigravity\bin
+C:\Users\vanya\AppData\Local\Programs\Antigravity IDE\bin

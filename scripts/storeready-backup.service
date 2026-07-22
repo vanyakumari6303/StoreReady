@@ -1,0 +1,20 @@
+[Unit]
+Description=StoreReady Database Backup
+Documentation=https://github.com/your-org/storeready
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/storeready/backup.env
+ExecStart=/opt/storeready/scripts/backup_db.sh
+User=postgres
+Group=postgres
+WorkingDirectory=/opt/storeready
+StandardOutput=journal
+StandardError=journal
+
+# Security hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/backups

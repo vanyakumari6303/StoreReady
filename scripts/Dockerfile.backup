@@ -1,0 +1,45 @@
+# StoreReady Database Backup Cron Job
+# This runs inside a Docker container with the backup script
+
+FROM postgres:15-alpine
+
+# Install required packages
+RUN apk add --no-cache \
+    bash \
+    gzip \
+    gnupg \
+    aws-cli \
+    curl \
+    mailutils \
+    tzdata
+
+# Set timezone
+ENV TZ=UTC
+
+# Create backup user
+RUN addgroup -g 1000 backup && \
+    adduser -D -u 1000 -G backup backup
+
+# Create directories
+RUN mkdir -p /scripts /backups /etc/storeready && \
+    chown -R backup:backup /scripts /backups /etc/storeready
+
+# Copy backup script
+COPY backup_db.sh /scripts/
+RUN chmod +x /scripts/backup_db.sh
+
+# Copy environment template
+COPY backup.env.example /etc/storeready/backup.env.example
+
+# Switch to backup user
+USER backup
+
+# Set working directory
+WORKDIR /scripts
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD pg_isready -h ${DB_HOST:-localhost} -p ${DB_PORT:-5432} -U ${DB_USER:-postgres} || exit 1
+
+# Run cron daemon in foreground
+ENTRYPOINT ["crond", "-f", "-L", "/dev/stdout"]

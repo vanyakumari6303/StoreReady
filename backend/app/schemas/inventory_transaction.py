@@ -19,6 +19,8 @@ class InventoryTransactionOut(BaseModel):
     transaction_type: TransactionType
     quantity: int
     notes: Optional[str] = None
+    purchase_order_id: Optional[UUID] = None
+    sales_order_id: Optional[UUID] = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

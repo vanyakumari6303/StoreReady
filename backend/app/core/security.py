@@ -1,6 +1,17 @@
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional
+import uuid
 import jwt
+import bcrypt
+
+# Monkeypatch bcrypt to prevent passlib crash on newer bcrypt versions
+_orig_hashpw = bcrypt.hashpw
+def _patched_hashpw(password, salt):
+    if len(password) > 72:
+        password = password[:72]
+    return _orig_hashpw(password, salt)
+bcrypt.hashpw = _patched_hashpw
+
 from passlib.context import CryptContext
 from app.core.config import settings
 
@@ -8,14 +19,13 @@ from app.core.config import settings
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
-def create_access_token(
+def _create_token(
     user_id: str,
     tenant_id: str,
-    expires_delta: Optional[timedelta] = None
+    token_type: str,
+    scope: str = "admin",
+    expires_delta: Optional[timedelta] = None,
 ) -> str:
-    """
-    Generate a JWT token containing user ID (sub) and tenant ID claims.
-    """
     if expires_delta:
         expire = datetime.now(timezone.utc) + expires_delta
     else:
@@ -28,14 +38,50 @@ def create_access_token(
         "sub": str(user_id),
         "tenant_id": str(tenant_id),
         "iat": datetime.now(timezone.utc),
+        "jti": uuid.uuid4().hex,
+        "token_type": token_type,
+        "scope": scope,
     }
-    
-    encoded_jwt = jwt.encode(
+
+    return jwt.encode(
         to_encode,
         settings.JWT_SECRET_KEY,
         algorithm=settings.JWT_ALGORITHM,
     )
-    return encoded_jwt
+
+
+def create_access_token(
+    user_id: str,
+    tenant_id: str,
+    scope: str = "admin",
+    expires_delta: Optional[timedelta] = None
+) -> str:
+    """Generate a JWT access token containing user ID, tenant ID, and scope claims."""
+    return _create_token(
+        user_id=user_id,
+        tenant_id=tenant_id,
+        token_type="access",
+        scope=scope,
+        expires_delta=expires_delta,
+    )
+
+
+def create_refresh_token(
+    user_id: str,
+    tenant_id: str,
+    scope: str = "admin",
+    expires_delta: Optional[timedelta] = None
+) -> str:
+    """Generate a JWT refresh token for exchanging into a new access token pair."""
+    if expires_delta is None:
+        expires_delta = timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+    return _create_token(
+        user_id=user_id,
+        tenant_id=tenant_id,
+        token_type="refresh",
+        scope=scope,
+        expires_delta=expires_delta,
+    )
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -52,9 +98,10 @@ def get_password_hash(password: str) -> str:
     return pwd_context.hash(password)
 
 
-def decode_token(token: str) -> Dict[str, Any]:
+def decode_token(token: str, expected_type: Optional[str] = None) -> Dict[str, Any]:
     """
     Decode and validate a JWT token. Returns empty dict if invalid/expired.
+    Optionally enforce a token type claim such as 'access' or 'refresh'.
     """
     try:
         payload = jwt.decode(
@@ -62,6 +109,9 @@ def decode_token(token: str) -> Dict[str, Any]:
             settings.JWT_SECRET_KEY,
             algorithms=[settings.JWT_ALGORITHM],
         )
-        return payload
     except jwt.PyJWTError:
         return {}
+
+    if expected_type and payload.get("token_type") != expected_type:
+        return {}
+    return payload

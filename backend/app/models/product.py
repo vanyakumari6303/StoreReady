@@ -1,9 +1,16 @@
+from __future__ import annotations
 import uuid
 from decimal import Decimal
-from sqlalchemy import Boolean, ForeignKey, Numeric, String, Text, Integer
+from typing import TYPE_CHECKING
+from sqlalchemy import Boolean, ForeignKey, Numeric, String, Text, Integer, JSON
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database.base_class import BaseModel
+
+if TYPE_CHECKING:
+    from app.models.supplier import Supplier
+    from app.models.tenant import Tenant
+    from app.models.inventory_transaction import InventoryTransaction
 
 
 class Product(BaseModel):
@@ -28,9 +35,22 @@ class Product(BaseModel):
         Numeric(precision=12, scale=2), nullable=False
     )
     stock_quantity: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    reorder_level: Mapped[int] = mapped_column(Integer, default=10, server_default="10", nullable=False)
     image_url: Mapped[str] = mapped_column(String(500), nullable=True)
     category: Mapped[str] = mapped_column(String(100), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    # Extended fields for channel sync
+    sku: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    compare_at_price: Mapped[Decimal | None] = mapped_column(
+        Numeric(precision=12, scale=2), nullable=True
+    )
+    brand: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    tags: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    images: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    weight: Mapped[Decimal | None] = mapped_column(
+        Numeric(precision=8, scale=2), nullable=True
+    )
 
     # Relationships
     supplier: Mapped["Supplier"] = relationship(  # noqa: F821
@@ -42,3 +62,4 @@ class Product(BaseModel):
     inventory_transactions: Mapped[list["InventoryTransaction"]] = relationship(  # noqa: F821
         "InventoryTransaction", back_populates="product", cascade="all, delete-orphan"
     )
+

@@ -1,26 +1,169 @@
 @import "tailwindcss";
 
+/**
+ * StoreReady Design System — Global CSS
+ *
+ * Layer order:
+ * 1. Static CSS custom property defaults (--sr-* tokens)
+ *    These are the fallback values before ThemeProvider mounts.
+ *    ThemeProvider overwrites these dynamically for category themes.
+ * 2. Tailwind @theme inline block (maps --sr-* into Tailwind's color system)
+ * 3. Dark mode overrides for base surfaces
+ * 4. Animation keyframes
+ * 5. Base styles (scrollbar, body)
+ */
+
+/* ─── StoreReady Brand Token Defaults ────────────────────────────────────── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Core Brand Colors */
+  --sr-primary:           #345C32;  /* Deep Forest Green */
+  --sr-primary-hover:     #284926;  /* Darker Forest Green */
+  --sr-secondary:         #9CAC54;  /* Sage / Olive Green */
+  --sr-accent:            #A7F0DD;  /* Soft Mint Accent */
+  --sr-accent-light:      #EBFBF6;  /* Ultra Light Mint Tint */
+
+  /* Surfaces & Backgrounds */
+  --sr-background:        #FFFFFF;  /* Pure White */
+  --sr-background-alt:    #F7F9F7;  /* Light Mint-Tinted Off-White Surface */
+  --sr-surface:           #FFFFFF;  /* Elevated Card Surface */
+  --sr-surface-hover:     #F2F5F2;  /* Hover Surface */
+
+  /* Typography */
+  --sr-text-primary:      #1E1E1E;  /* High Contrast Dark Charcoal */
+  --sr-text-secondary:    #5F6368;  /* Neutral Medium Grey */
+  --sr-text-muted:        #9AA0A6;  /* Light Neutral Muted Grey */
+
+  /* Semantic State Colors */
+  --sr-success:           #97CD97;  /* Soft Muted Green */
+  --sr-success-soft:      #EEF8EE;
+  --sr-warning:           #F4B400;  /* Warm Gold Amber */
+  --sr-warning-soft:      #FEF9E7;
+  --sr-error:             #E5484D;  /* Muted Soft Crimson */
+  --sr-error-soft:        #FDF2F2;
+
+  /* Soft Borders & Elevation */
+  --sr-border:            #E4E8E3;  /* Soft Neutral Border */
+  --sr-border-subtle:     #F0F3EF;  /* Extra Soft Border */
+
+  /* Legacy Tailwind Compatibility Tokens */
+  --background:           #FFFFFF;
+  --foreground:           #1E1E1E;
 }
 
+/* ─── Tailwind @theme Extension ──────────────────────────────────────────── */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  /* Animation tokens */
+  --animate-fade-in:    fade-in  0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-in:   slide-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-lift:       lift     0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes slide-in {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes lift {
+    from {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+    to {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px -4px rgba(140, 192, 235, 0.18);
+    }
   }
 }
 
+/* ─── Dark Mode Overrides ─────────────────────────────────────────────────── */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0f0f11;
+    --foreground: #f5f5f7;
+    /* In dark mode, keep brand blue but soften for dark surfaces */
+    --sr-background:     #0f0f11;
+    --sr-surface:        #18181b;
+    --sr-surface-hover:  #1e1e22;
+    --sr-text-primary:   #f5f5f7;
+    --sr-text-secondary: #a1a1aa;
+    --sr-text-muted:     #71717a;
+    --sr-border:         #27272a;
+    --sr-border-subtle:  #1e1e22;
+  }
+}
+
+/* ─── Base Styles ─────────────────────────────────────────────────────────── */
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─── Focus Styles (WCAG Accessible) ─────────────────────────────────────── */
+*:focus-visible {
+  outline: 2px solid var(--sr-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ─── Scrollbar Styling ───────────────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--sr-border);
+  border-radius: 9999px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #27272a;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--sr-primary);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
+}
+
+/* ─── Theme Transition (smooth property changes) ─────────────────────────── */
+*, *::before, *::after {
+  transition-property: background-color, border-color, color, fill, stroke;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+/* Override for transform/shadow — avoid sluggish animations */
+.no-color-transition {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }

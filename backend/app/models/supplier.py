@@ -1,8 +1,15 @@
+from __future__ import annotations
 import uuid
+from typing import TYPE_CHECKING
 from sqlalchemy import Boolean, String, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database.base_class import BaseModel
+
+if TYPE_CHECKING:
+    from app.models.tenant import Tenant
+    from app.models.product import Product
+    from app.models.purchase_order import PurchaseOrder
 
 
 class Supplier(BaseModel):
@@ -33,3 +40,7 @@ class Supplier(BaseModel):
     products: Mapped[list["Product"]] = relationship(  # noqa: F821
         "Product", back_populates="supplier", cascade="all, delete-orphan"
     )
+    purchase_orders: Mapped[list["PurchaseOrder"]] = relationship(  # noqa: F821
+        "PurchaseOrder", back_populates="supplier"
+    )
+

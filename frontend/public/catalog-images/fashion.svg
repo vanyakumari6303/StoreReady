@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150" width="150" height="150">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFEBCC" />
+      <stop offset="100%" stop-color="#BFDDF0" />
+    </linearGradient>
+  </defs>
+  <rect width="150" height="150" rx="24" fill="url(#g)"/>
+  <path d="M75 42 C72 42 70 44 70 47 C70 50 75 52 75 52 L55 85 L95 85 Z" fill="#E53E3E" stroke="#2D3748" stroke-width="4" stroke-linejoin="round"/>
+  <text x="75" y="122" font-family="system-ui, sans-serif" font-size="14" font-weight="900" fill="#2D3748" text-anchor="middle">Fashion</text>
+</svg>

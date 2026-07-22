@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150" width="150" height="150">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFEBCC" />
+      <stop offset="100%" stop-color="#FFF9D2" />
+    </linearGradient>
+  </defs>
+  <rect width="150" height="150" rx="24" fill="url(#g)"/>
+  <path d="M75 35 C65 35 60 42 60 52 L90 52 C90 42 85 35 75 35 Z" fill="none" stroke="#D69E2E" stroke-width="4" stroke-linecap="round"/>
+  <rect x="45" y="52" width="60" height="50" rx="8" fill="#D69E2E"/>
+  <text x="75" y="122" font-family="system-ui, sans-serif" font-size="14" font-weight="900" fill="#744210" text-anchor="middle">Grocery</text>
+</svg>

@@ -1,0 +1,9 @@
+.env
+.env.*
+.venv
+venv
+**pycache**
+.pytest_cache
+.git
+htmlcov
+coverage.xml

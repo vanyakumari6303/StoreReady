@@ -1,3 +1,4 @@
+import json
 import logging
 import sys
 from loguru import logger
@@ -54,11 +55,44 @@ def setup_logging() -> None:
     # Set custom formats depending on environment
     if settings.ENVIRONMENT == "production":
         # Structured JSON output for centralized log aggregators (e.g. Datadog, ELK)
+        def json_sink(message):
+            record = message.record
+            extra = record.get("extra", {})
+            
+            # Helper to convert to string safely
+            def to_str(val):
+                if val is None or val == "N/A":
+                    return None
+                return str(val)
+                
+            log_data = {
+                "timestamp": record["time"].isoformat(),
+                "level": record["level"].name,
+                "message": record["message"],
+                "request_id": to_str(extra.get("request_id")),
+                "tenant_id": to_str(extra.get("tenant_id")),
+                "user_id": to_str(extra.get("user_id")),
+                "endpoint": to_str(extra.get("endpoint")),
+                "execution_time_ms": extra.get("execution_time_ms"),
+                "status_code": extra.get("status_code"),
+                "logger": record["name"],
+                "function": record["function"],
+                "line": record["line"]
+            }
+            
+            if record["exception"]:
+                log_data["exception"] = {
+                    "type": record["exception"].type.__name__ if record["exception"].type else None,
+                    "value": str(record["exception"].value),
+                }
+                
+            sys.stdout.write(json.dumps(log_data) + "\n")
+            sys.stdout.flush()
+
         logger.configure(
             handlers=[
                 {
-                    "sink": sys.stdout,
-                    "serialize": True,
+                    "sink": json_sink,
                     "level": "INFO",
                 }
             ]

@@ -1,0 +1,432 @@
+﻿Connecting to PostgreSQL...
+2026-06-23 16:42:59,265 INFO sqlalchemy.engine.Engine select pg_catalog.version()
+2026-06-23 16:42:59,265 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-06-23 16:42:59,268 INFO sqlalchemy.engine.Engine select current_schema()
+2026-06-23 16:42:59,268 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-06-23 16:42:59,270 INFO sqlalchemy.engine.Engine show standard_conforming_strings
+2026-06-23 16:42:59,270 INFO sqlalchemy.engine.Engine [raw sql] ()
+2026-06-23 16:42:59,272 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2026-06-23 16:42:59,304 INFO sqlalchemy.engine.Engine SELECT tenants.id, tenants.name, tenants.slug, tenants.category, tenants.is_active, tenants.created_at, tenants.updated_at 
+FROM tenants 
+ LIMIT $1::INTEGER
+2026-06-23 16:42:59,304 INFO sqlalchemy.engine.Engine [generated in 0.00017s] (1,)
+Executing get_dashboard_summary for tenant 2e255723-0575-44c6-bf14-48b2effe2a18 (PG Onboarding Test Store)...
+2026-06-23 16:42:59,336 INFO sqlalchemy.engine.Engine SELECT (SELECT count(products.id) AS count_1 
+FROM products 
+WHERE products.tenant_id = $1::UUID) AS total_products, (SELECT coalesce(sum(products.stock_quantity * coalesce(products.price, $2::NUMERIC)), $3::NUMERIC) AS coalesce_1 
+FROM products 
+WHERE products.tenant_id = $4::UUID) AS inventory_value, (SELECT count(customers.id) AS count_2 
+FROM customers 
+WHERE customers.tenant_id = $5::UUID AND customers.is_active = true) AS total_customers, (SELECT count(suppliers.id) AS count_3 
+FROM suppliers 
+WHERE suppliers.tenant_id = $6::UUID) AS total_suppliers, (SELECT count(products.id) AS count_4 
+FROM products 
+WHERE products.tenant_id = $7::UUID AND products.stock_quantity <= $8::INTEGER) AS low_stock_count, (SELECT count(purchase_orders.id) AS count_5 
+FROM purchase_orders 
+WHERE purchase_orders.tenant_id = $9::UUID AND purchase_orders.status = $10::purchase_order_status) AS pending_purchase_orders, (SELECT count(sales_orders.id) AS count_6 
+FROM sales_orders 
+WHERE sales_orders.tenant_id = $11::UUID AND sales_orders.status = $12::sales_order_status) AS pending_sales_orders, (SELECT coalesce(sum(sales_orders.total_amount), $13::NUMERIC) AS coalesce_4 
+FROM sales_orders LEFT OUTER JOIN payments ON sales_orders.id = payments.sales_order_id 
+WHERE sales_orders.tenant_id = $14::UUID AND (payments.status = $15::payment_status OR sales_orders.status = $16::sales_order_status)) AS total_revenue, (SELECT coalesce(sum(sales_orders.total_amount), $17::NUMERIC) AS coalesce_6 
+FROM sales_orders LEFT OUTER JOIN payments ON sales_orders.id = payments.sales_order_id 
+WHERE sales_orders.tenant_id = $18::UUID AND (payments.status = $19::payment_status OR sales_orders.status = $20::sales_order_status) AND sales_orders.completed_at >= $21::TIMESTAMP WITH TIME ZONE) AS monthly_revenue, (SELECT coalesce(sum(sales_orders.total_amount), $22::NUMERIC) AS coalesce_8 
+FROM sales_orders LEFT OUTER JOIN payments ON sales_orders.id = payments.sales_order_id 
+WHERE sales_orders.tenant_id = $23::UUID AND (payments.status = $24::payment_status OR sales_orders.status = $25::sales_order_status) AND sales_orders.completed_at >= $26::TIMESTAMP WITH TIME ZONE) AS today_revenue, (SELECT count(alerts.id) AS count_7 
+FROM alerts 
+WHERE alerts.tenant_id = $27::UUID AND alerts.status = $28) AS open_alert_count, (SELECT count(alerts.id) AS count_8 
+FROM alerts 
+WHERE alerts.tenant_id = $29::UUID AND alerts.status = $30 AND alerts.severity = $31) AS critical_alert_count, (SELECT count(alerts.id) AS count_9 
+FROM alerts 
+WHERE alerts.tenant_id = $32::UUID AND alerts.status = $33 AND alerts.alert_type = $34) AS out_of_stock_count, (SELECT count(sales_orders.id) AS count_10 
+FROM sales_orders 
+WHERE sales_orders.tenant_id = $35::UUID AND sales_orders.created_at >= $36::TIMESTAMP WITH TIME ZONE) AS orders_today, (SELECT count(sales_orders.id) AS count_11 
+FROM sales_orders 
+WHERE sales_orders.tenant_id = $37::UUID AND sales_orders.status = $38::sales_order_status) AS processing_orders, (SELECT count(sales_orders.id) AS count_12 
+FROM sales_orders 
+WHERE sales_orders.tenant_id = $39::UUID AND sales_orders.status = $40::sales_order_status) AS shipped_orders, (SELECT count(sales_orders.id) AS count_13 
+FROM sales_orders 
+WHERE sales_orders.tenant_id = $41::UUID AND sales_orders.status = $42::sales_order_status) AS delivered_orders, (SELECT count(shipments.id) AS count_14 
+FROM shipments 
+WHERE shipments.tenant_id = $43::UUID AND (shipments.status NOT IN ($73::shipment_status, $74::shipment_status, $75::shipment_status))) AS total_active_shipments, (SELECT count(shipments.id) AS count_15 
+FROM shipments 
+WHERE shipments.tenant_id = $44::UUID AND shipments.status = $45::shipment_status) AS pending_shipments, (SELECT count(shipments.id) AS count_16 
+FROM shipments 
+WHERE shipments.tenant_id = $46::UUID AND shipments.status = $47::shipment_status) AS in_transit_shipments, (SELECT count(shipments.id) AS count_17 
+FROM shipments 
+WHERE shipments.tenant_id = $48::UUID AND shipments.status = $49::shipment_status) AS out_for_delivery_shipments, (SELECT count(shipments.id) AS count_18 
+FROM shipments 
+WHERE shipments.tenant_id = $50::UUID AND shipments.status = $51::shipment_status) AS returned_shipments, (SELECT coalesce(avg(EXTRACT(epoch FROM shipments.delivered_at - shipments.shipped_at)) / CAST($52::FLOAT AS FLOAT), $53::FLOAT) AS coalesce_10 
+FROM shipments 
+WHERE shipments.tenant_id = $54::UUID AND shipments.delivered_at IS NOT NULL AND shipments.shipped_at IS NOT NULL) AS average_delivery_days, (SELECT count(shipments.id) AS count_19 
+FROM shipments 
+WHERE shipments.tenant_id = $55::UUID AND shipments.status = $56::shipment_status) AS delivered_shipments, (SELECT count(shipments.id) AS count_20 
+FROM shipments 
+WHERE shipments.tenant_id = $57::UUID) AS total_shipments, (SELECT count(shipments.id) AS count_21 
+FROM shipments 
+WHERE shipments.tenant_id = $58::UUID AND shipments.status = $59::shipment_status AND shipments.delivered_at <= shipments.estimated_delivery_at) AS on_time_shipments, (SELECT count(notifications.id) AS count_22 
+FROM notifications 
+WHERE notifications.tenant_id = $60::UUID AND notifications.status = $61::notification_status) AS notifications_sent, (SELECT count(notifications.id) AS count_23 
+FROM notifications 
+WHERE notifications.tenant_id = $62::UUID AND notifications.status = $63::notification_status) AS notifications_failed, (SELECT count(notifications.id) AS count_24 
+FROM notifications 
+WHERE notifications.tenant_id = $64::UUID AND notifications.status = $65::notification_status) AS notifications_pending, (SELECT count(job_execution_history.id) AS count_25 
+FROM job_execution_history 
+WHERE job_execution_history.tenant_id = $66::UUID AND job_execution_history.status = $67::VARCHAR) AS active_jobs, (SELECT count(job_execution_history.id) AS count_26 
+FROM job_execution_history 
+WHERE job_execution_history.tenant_id = $68::UUID AND job_execution_history.status = $69::VARCHAR) AS failed_jobs, (SELECT count(job_execution_history.id) AS count_27 
+FROM job_execution_history 
+WHERE job_execution_history.tenant_id = $70::UUID AND job_execution_history.status = $71::VARCHAR AND job_execution_history.completed_at >= $72::TIMESTAMP WITH TIME ZONE) AS completed_jobs_last_24h
+2026-06-23 16:42:59,336 INFO sqlalchemy.engine.Engine [generated in 0.00048s] (UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), Decimal('0.00'), Decimal('0.00'), UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 10, UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'PENDING', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'PENDING', Decimal('0.00'), UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'COMPLETED', 'COMPLETED', Decimal('0.00'), UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'COMPLETED', 'COMPLETED', datetime.datetime(2026, 6, 1, 0, 0), Decimal('0.00'), UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'COMPLETED', 'COMPLETED', datetime.datetime(2026, 6, 23, 0, 0), UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'OPEN', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'OPEN', 'CRITICAL', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'OPEN', 'OUT_OF_STOCK', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), datetime.datetime(2026, 6, 23, 0, 0), UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'PROCESSING', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'SHIPPED', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'DELIVERED', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'PENDING', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'IN_TRANSIT', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'OUT_FOR_DELIVERY', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'RETURNED', 86400.0, 0.0, UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'DELIVERED', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'DELIVERED', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'SENT', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'FAILED', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'PENDING', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'running', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'failed', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'success', datetime.datetime(2026, 6, 22, 11, 12, 59, 321102, tzinfo=datetime.timezone.utc), 'DELIVERED', 'RETURNED', 'FAILED_DELIVERY')
+python : Traceback (most recent call last):
+At line:1 char:1
++ python run_dashboard_pg.py > dashboard_error.txt 2>&1
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File 
+"C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\dialects\postgresql\asyncpg.py", line 
+526, in _prepare_and_execute
+    prepared_stmt, attributes = await adapt_connection._prepare(
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        operation, self._invalidate_schema_cache_asof
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File 
+"C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\dialects\postgresql\asyncpg.py", line 
+773, in _prepare
+    prepared_stmt = await self._connection.prepare(
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        operation, name=self._prepared_statement_name_func()
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\asyncpg\connection.py", line 638, in 
+prepare
+    return await self._prepare(
+           ^^^^^^^^^^^^^^^^^^^^
+    ...<4 lines>...
+    )
+    ^
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\asyncpg\connection.py", line 657, in 
+_prepare
+    stmt = await self._get_statement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\asyncpg\connection.py", line 443, in 
+_get_statement
+    statement = await self._protocol.prepare(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "asyncpg/protocol/protocol.pyx", line 165, in prepare
+asyncpg.exceptions.UndefinedObjectError: type "payment_status" does not exist
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1969, in 
+_exec_single_context
+    self.dialect.do_execute(
+    ~~~~~~~~~~~~~~~~~~~~~~~^
+        cursor, str_statement, effective_parameters, context
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 952, 
+in do_execute
+    cursor.execute(statement, parameters)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File 
+"C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\dialects\postgresql\asyncpg.py", line 
+585, in execute
+    self._adapt_connection.await_(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self._prepare_and_execute(operation, parameters)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\util\_concurrency_py3k.py", 
+line 132, in await_only
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\util\_concurrency_py3k.py", 
+line 196, in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+  File 
+"C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\dialects\postgresql\asyncpg.py", line 
+563, in _prepare_and_execute
+    self._handle_exception(error)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File 
+"C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\dialects\postgresql\asyncpg.py", line 
+513, in _handle_exception
+    self._adapt_connection._handle_exception(error)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File 
+"C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\dialects\postgresql\asyncpg.py", line 
+797, in _handle_exception
+    raise translated_error from error
+sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.ProgrammingError: <class 
+'asyncpg.exceptions.UndefinedObjectError'>: type "payment_status" does not exist
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\run_dashboard_pg.py", line 23, in test_dashboard
+    result = await get_dashboard_summary(db, tenant_id)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\app\services\dashboard_service.py", line 291, in 
+get_dashboard_summary
+    res = await db.execute(stmt)
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\ext\asyncio\session.py", line 
+448, in execute
+    result = await greenlet_spawn(
+             ^^^^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\util\_concurrency_py3k.py", 
+line 201, in greenlet_spawn
+    result = context.throw(*sys.exc_info())
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2372, in 
+execute
+    return self._execute_internal(
+           ~~~~~~~~~~~~~~~~~~~~~~^
+        statement,
+        ^^^^^^^^^^
+    ...<4 lines>...
+        _add_event=_add_event,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2270, in 
+_execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self,
+        ^^^^^
+    ...<4 lines>...
+        conn,
+        ^^^^^
+    )
+    ^
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\orm\context.py", line 306, in 
+orm_execute_statement
+    result = conn.execute(
+        statement, params or {}, execution_options=execution_options
+    )
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1421, in 
+execute
+    return meth(
+        self,
+        distilled_parameters,
+        execution_options or NO_OPTIONS,
+    )
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\sql\elements.py", line 526, in 
+_execute_on_connection
+    return connection._execute_clauseelement(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self, distilled_params, execution_options
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1643, in 
+_execute_clauseelement
+    ret = self._execute_context(
+        dialect,
+    ...<8 lines>...
+        cache_hit=cache_hit,
+    )
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1848, in 
+_execute_context
+    return self._exec_single_context(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~^
+        dialect, context, statement, parameters
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1988, in 
+_exec_single_context
+    self._handle_dbapi_exception(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        e, str_statement, effective_parameters, cursor, context
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2365, in 
+_handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1969, in 
+_exec_single_context
+    self.dialect.do_execute(
+    ~~~~~~~~~~~~~~~~~~~~~~~^
+        cursor, str_statement, effective_parameters, context
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\engine\default.py", line 952, 
+in do_execute
+    cursor.execute(statement, parameters)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File 
+"C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\dialects\postgresql\asyncpg.py", line 
+585, in execute
+    self._adapt_connection.await_(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        self._prepare_and_execute(operation, parameters)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\util\_concurrency_py3k.py", 
+line 132, in await_only
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\util\_concurrency_py3k.py", 
+line 196, in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+  File 
+"C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\dialects\postgresql\asyncpg.py", line 
+563, in _prepare_and_execute
+    self._handle_exception(error)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File 
+"C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\dialects\postgresql\asyncpg.py", line 
+513, in _handle_exception
+    self._adapt_connection._handle_exception(error)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File 
+"C:\Users\vanya\Desktop\SStoreRReady\backend\.venv\Lib\site-packages\sqlalchemy\dialects\postgresql\asyncpg.py", line 
+797, in _handle_exception
+    raise translated_error from error
+sqlalchemy.exc.ProgrammingError: (sqlalchemy.dialects.postgresql.asyncpg.ProgrammingError) <class 
+'asyncpg.exceptions.UndefinedObjectError'>: type "payment_status" does not exist
+[SQL: SELECT (SELECT count(products.id) AS count_1 
+FROM products 
+WHERE products.tenant_id = $1::UUID) AS total_products, (SELECT coalesce(sum(products.stock_quantity * 
+coalesce(products.price, $2::NUMERIC)), $3::NUMERIC) AS coalesce_1 
+FROM products 
+WHERE products.tenant_id = $4::UUID) AS inventory_value, (SELECT count(customers.id) AS count_2 
+FROM customers 
+WHERE customers.tenant_id = $5::UUID AND customers.is_active = true) AS total_customers, (SELECT count(suppliers.id) 
+AS count_3 
+FROM suppliers 
+WHERE suppliers.tenant_id = $6::UUID) AS total_suppliers, (SELECT count(products.id) AS count_4 
+FROM products 
+WHERE products.tenant_id = $7::UUID AND products.stock_quantity <= $8::INTEGER) AS low_stock_count, (SELECT 
+count(purchase_orders.id) AS count_5 
+FROM purchase_orders 
+WHERE purchase_orders.tenant_id = $9::UUID AND purchase_orders.status = $10::purchase_order_status) AS 
+pending_purchase_orders, (SELECT count(sales_orders.id) AS count_6 
+FROM sales_orders 
+WHERE sales_orders.tenant_id = $11::UUID AND sales_orders.status = $12::sales_order_status) AS pending_sales_orders, 
+(SELECT coalesce(sum(sales_orders.total_amount), $13::NUMERIC) AS coalesce_4 
+FROM sales_orders LEFT OUTER JOIN payments ON sales_orders.id = payments.sales_order_id 
+WHERE sales_orders.tenant_id = $14::UUID AND (payments.status = $15::payment_status OR sales_orders.status = 
+$16::sales_order_status)) AS total_revenue, (SELECT coalesce(sum(sales_orders.total_amount), $17::NUMERIC) AS 
+coalesce_6 
+FROM sales_orders LEFT OUTER JOIN payments ON sales_orders.id = payments.sales_order_id 
+WHERE sales_orders.tenant_id = $18::UUID AND (payments.status = $19::payment_status OR sales_orders.status = 
+$20::sales_order_status) AND sales_orders.completed_at >= $21::TIMESTAMP WITH TIME ZONE) AS monthly_revenue, (SELECT 
+coalesce(sum(sales_orders.total_amount), $22::NUMERIC) AS coalesce_8 
+FROM sales_orders LEFT OUTER JOIN payments ON sales_orders.id = payments.sales_order_id 
+WHERE sales_orders.tenant_id = $23::UUID AND (payments.status = $24::payment_status OR sales_orders.status = 
+$25::sales_order_status) AND sales_orders.completed_at >= $26::TIMESTAMP WITH TIME ZONE) AS today_revenue, (SELECT 
+count(alerts.id) AS count_7 
+FROM alerts 
+WHERE alerts.tenant_id = $27::UUID AND alerts.status = $28) AS open_alert_count, (SELECT count(alerts.id) AS count_8 
+FROM alerts 
+WHERE alerts.tenant_id = $29::UUID AND alerts.status = $30 AND alerts.severity = $31) AS critical_alert_count, (SELECT 
+count(alerts.id) AS count_9 
+FROM alerts 
+WHERE alerts.tenant_id = $32::UUID AND alerts.status = $33 AND alerts.alert_type = $34) AS out_of_stock_count, (SELECT 
+count(sales_orders.id) AS count_10 
+FROM sales_orders 
+WHERE sales_orders.tenant_id = $35::UUID AND sales_orders.created_at >= $36::TIMESTAMP WITH TIME ZONE) AS 
+orders_today, (SELECT count(sales_orders.id) AS count_11 
+FROM sales_orders 
+WHERE sales_orders.tenant_id = $37::UUID AND sales_orders.status = $38::sales_order_status) AS processing_orders, 
+(SELECT count(sales_orders.id) AS count_12 
+FROM sales_orders 
+WHERE sales_orders.tenant_id = $39::UUID AND sales_orders.status = $40::sales_order_status) AS shipped_orders, (SELECT 
+count(sales_orders.id) AS count_13 
+FROM sales_orders 
+WHERE sales_orders.tenant_id = $41::UUID AND sales_orders.status = $42::sales_order_status) AS delivered_orders, 
+(SELECT count(shipments.id) AS count_14 
+FROM shipments 
+WHERE shipments.tenant_id = $43::UUID AND (shipments.status NOT IN ($73::shipment_status, $74::shipment_status, 
+$75::shipment_status))) AS total_active_shipments, (SELECT count(shipments.id) AS count_15 
+FROM shipments 
+WHERE shipments.tenant_id = $44::UUID AND shipments.status = $45::shipment_status) AS pending_shipments, (SELECT 
+count(shipments.id) AS count_16 
+FROM shipments 
+WHERE shipments.tenant_id = $46::UUID AND shipments.status = $47::shipment_status) AS in_transit_shipments, (SELECT 
+count(shipments.id) AS count_17 
+FROM shipments 
+WHERE shipments.tenant_id = $48::UUID AND shipments.status = $49::shipment_status) AS out_for_delivery_shipments, 
+(SELECT count(shipments.id) AS count_18 
+FROM shipments 
+WHERE shipments.tenant_id = $50::UUID AND shipments.status = $51::shipment_status) AS returned_shipments, (SELECT 
+coalesce(avg(EXTRACT(epoch FROM shipments.delivered_at - shipments.shipped_at)) / CAST($52::FLOAT AS FLOAT), 
+$53::FLOAT) AS coalesce_10 
+FROM shipments 
+WHERE shipments.tenant_id = $54::UUID AND shipments.delivered_at IS NOT NULL AND shipments.shipped_at IS NOT NULL) AS 
+average_delivery_days, (SELECT count(shipments.id) AS count_19 
+FROM shipments 
+WHERE shipments.tenant_id = $55::UUID AND shipments.status = $56::shipment_status) AS delivered_shipments, (SELECT 
+count(shipments.id) AS count_20 
+FROM shipments 
+
+!!! DASHBOARD FAILED WITH EXCEPTION !!!
+2026-06-23 16:42:59,447 INFO sqlalchemy.engine.Engine ROLLBACK
+WHERE shipments.tenant_id = $57::UUID) AS total_shipments, (SELECT count(shipments.id) AS count_21 
+FROM shipments 
+WHERE shipments.tenant_id = $58::UUID AND shipments.status = $59::shipment_status AND shipments.delivered_at <= 
+shipments.estimated_delivery_at) AS on_time_shipments, (SELECT count(notifications.id) AS count_22 
+FROM notifications 
+WHERE notifications.tenant_id = $60::UUID AND notifications.status = $61::notification_status) AS notifications_sent, 
+(SELECT count(notifications.id) AS count_23 
+FROM notifications 
+WHERE notifications.tenant_id = $62::UUID AND notifications.status = $63::notification_status) AS 
+notifications_failed, (SELECT count(notifications.id) AS count_24 
+FROM notifications 
+WHERE notifications.tenant_id = $64::UUID AND notifications.status = $65::notification_status) AS 
+notifications_pending, (SELECT count(job_execution_history.id) AS count_25 
+FROM job_execution_history 
+WHERE job_execution_history.tenant_id = $66::UUID AND job_execution_history.status = $67::VARCHAR) AS active_jobs, 
+(SELECT count(job_execution_history.id) AS count_26 
+FROM job_execution_history 
+WHERE job_execution_history.tenant_id = $68::UUID AND job_execution_history.status = $69::VARCHAR) AS failed_jobs, 
+(SELECT count(job_execution_history.id) AS count_27 
+FROM job_execution_history 
+WHERE job_execution_history.tenant_id = $70::UUID AND job_execution_history.status = $71::VARCHAR AND 
+job_execution_history.completed_at >= $72::TIMESTAMP WITH TIME ZONE) AS completed_jobs_last_24h]
+[parameters: (UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), Decimal('0.00'), Decimal('0.00'), 
+UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 
+UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 10, 
+UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'PENDING', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'PENDING', 
+Decimal('0.00'), UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'COMPLETED', 'COMPLETED', Decimal('0.00'), 
+UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'COMPLETED', 'COMPLETED', datetime.datetime(2026, 6, 1, 0, 0), 
+Decimal('0.00'), UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'COMPLETED', 'COMPLETED', datetime.datetime(2026, 6, 
+23, 0, 0), UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'OPEN', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'OPEN', 
+'CRITICAL', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'OPEN', 'OUT_OF_STOCK', 
+UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), datetime.datetime(2026, 6, 23, 0, 0), 
+UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'PROCESSING', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'SHIPPED', 
+UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'DELIVERED', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 
+UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'PENDING', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'IN_TRANSIT', 
+UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'OUT_FOR_DELIVERY', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 
+'RETURNED', 86400.0, 0.0, UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 
+'DELIVERED', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'DELIVERED', 
+UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'SENT', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'FAILED', 
+UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'PENDING', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'running', 
+UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'failed', UUID('2e255723-0575-44c6-bf14-48b2effe2a18'), 'success', 
+datetime.datetime(2026, 6, 22, 11, 12, 59, 321102, tzinfo=datetime.timezone.utc), 'DELIVERED', 'RETURNED', 
+'FAILED_DELIVERY')]
+(Background on this error at: https://sqlalche.me/e/20/f405)

@@ -4,10 +4,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, status
 from app.models.product import Product
 from app.schemas.product import ProductCreate, ProductUpdate
+from app.services.audit_log_service import create_audit_log
 
 
 async def create_product(
-    db: AsyncSession, tenant_id: uuid.UUID, data: ProductCreate
+    db: AsyncSession, tenant_id: uuid.UUID, data: ProductCreate, user_id: uuid.UUID
 ) -> Product:
     product = Product(
         tenant_id=tenant_id,
@@ -20,6 +21,22 @@ async def create_product(
         supplier_id=data.supplier_id,
     )
     db.add(product)
+    await db.flush()
+
+    await create_audit_log(
+        db=db,
+        tenant_id=tenant_id,
+        user_id=user_id,
+        action="create",
+        entity_type="product",
+        entity_id=product.id,
+        details={
+            "name": product.name,
+            "price": str(product.price),
+            "stock_quantity": product.stock_quantity,
+        },
+    )
+
     await db.commit()
     await db.refresh(product)
     return product
@@ -57,19 +74,62 @@ async def update_product(
     tenant_id: uuid.UUID,
     product_id: uuid.UUID,
     data: ProductUpdate,
+    user_id: uuid.UUID,
 ) -> Product:
     product = await get_product(db, tenant_id, product_id)
+    
+    before_data = {
+        "name": product.name,
+        "price": str(product.price) if product.price is not None else None,
+        "stock_quantity": product.stock_quantity,
+    }
+
     update_data = data.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(product, field, value)
+        
+    await db.flush()
+
+    after_data = {
+        "name": product.name,
+        "price": str(product.price) if product.price is not None else None,
+        "stock_quantity": product.stock_quantity,
+    }
+
+    await create_audit_log(
+        db=db,
+        tenant_id=tenant_id,
+        user_id=user_id,
+        action="update",
+        entity_type="product",
+        entity_id=product.id,
+        details={
+            "before": before_data,
+            "after": after_data,
+        },
+    )
+
     await db.commit()
     await db.refresh(product)
     return product
 
 
 async def delete_product(
-    db: AsyncSession, tenant_id: uuid.UUID, product_id: uuid.UUID
+    db: AsyncSession, tenant_id: uuid.UUID, product_id: uuid.UUID, user_id: uuid.UUID
 ) -> None:
     product = await get_product(db, tenant_id, product_id)
+
+    await create_audit_log(
+        db=db,
+        tenant_id=tenant_id,
+        user_id=user_id,
+        action="delete",
+        entity_type="product",
+        entity_id=product.id,
+        details={
+            "name": product.name,
+        },
+    )
+
     await db.delete(product)
     await db.commit()

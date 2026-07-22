@@ -1,0 +1,7 @@
+=== DB VERIFICATION ===
+
+--- Querying Tenants ---
+(UUID('5fcbf8e5-a4ac-41a2-944c-fad411210784'), 'Swagger UI Test Store', 'swagger-ui-test-store', 'FASHION', True, datetime.datetime(2026, 6, 24, 6, 35, 29, 57913, tzinfo=datetime.timezone.utc))
+
+--- Querying Users ---
+(UUID('c52928ba-a329-4ac2-ab10-2630fef5ee8b'), 'swagger_owner@test.com', 'OWNER', True, UUID('5fcbf8e5-a4ac-41a2-944c-fad411210784'), datetime.datetime(2026, 6, 24, 6, 35, 29, 57913, tzinfo=datetime.timezone.utc))

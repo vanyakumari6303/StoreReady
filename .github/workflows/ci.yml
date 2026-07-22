@@ -1,0 +1,218 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  NODE_VERSION: '20'
+  PYTHON_VERSION: '3.11'
+
+jobs:
+  # Frontend lint, typecheck, build, and test
+  frontend:
+    name: Frontend (Lint, Typecheck, Build, Test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run TypeScript type check
+        run: npx tsc --noEmit
+
+      - name: Build Next.js application
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+
+      - name: Run Playwright tests
+        run: npx playwright install --with-deps chromium && npx playwright test
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: 0
+
+  # Backend lint, typecheck, and test
+  backend:
+    name: Backend (Lint, Typecheck, Test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./backend
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: storeready_test
+        ports: 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      redis:
+        image: redis:7-alpine
+        ports: 6379:6379
+        options: --health-cmd="redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest-asyncio pytest-cov
+
+      - name: Run Ruff linting
+        run: ruff check .
+
+      - name: Run mypy type checking
+        run: mypy app --ignore-missing-imports || true
+
+      - name: Run pytest with coverage
+        run: |
+          DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/storeready_test \
+          REDIS_URL=redis://localhost:6379/0 \
+          JWT_SECRET_KEY=test-secret-key \
+          ENVIRONMENT=testing \
+          pytest -v --cov=app --cov-report=xml --cov-report=term-missing
+        env:
+          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/storeready_test
+          REDIS_URL: redis://localhost:6379/0
+          JWT_SECRET_KEY: test-secret-key
+          ENVIRONMENT: testing
+
+  # Lighthouse CI performance budget
+  lighthouse:
+    name: Lighthouse CI (Performance Budget)
+    runs-on: ubuntu-latest
+    needs: [frontend]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: ./frontend
+
+      - name: Build Next.js application
+        run: npm run build
+        working-directory: ./frontend
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+
+      - name: Start production server
+        run: npm run start &
+        working-directory: ./frontend
+        env:
+          PORT: 3000
+
+      - name: Wait for server to be ready
+        run: sleep 10 && curl -f http://localhost:3000 || exit 1
+
+      - name: Run Lighthouse CI
+        uses: treosh/lighthouse-ci-action@v11
+        with:
+          urls: |
+            http://localhost:3000
+            http://localhost:3000/dashboard
+            http://localhost:3000/admin
+          budgetPath: ./frontend/lighthouse-budget.json
+          uploadArtifacts: true
+
+  # Docker build verification
+  docker-build:
+    name: Docker Build Verification
+    runs-on: ubuntu-latest
+    needs: [frontend, backend]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build backend Docker image
+        run: docker build -t storeready-backend:test ./backend
+
+      - name: Build frontend Docker image
+        run: docker build -t storeready-frontend:test ./frontend
+
+      - name: Verify images run
+        run: |
+          docker run --rm storeready-backend:test python -c "import app.main; print('Backend OK')"
+          docker run --rm storeready-frontend:test node -e "console.log('Frontend OK')"
+
+  # Deploy to staging (manual approval)
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    needs: [frontend, backend, lighthouse, docker-build]
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
+    environment: staging
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy to staging
+        run: |
+          echo "Deploy to staging environment..."
+          # Add your staging deployment commands here
+          # e.g., docker-compose -f docker-compose.staging.yml up -d
+
+  # Final status check
+  status:
+    name: CI Status Summary
+    runs-on: ubuntu-latest
+    needs: [frontend, backend, lighthouse, docker-build]
+    if: always()
+    steps:
+      - name: Check job statuses
+        run: |
+          if [[ "${{ needs.frontend.result }}" != "success" ]]; then
+            echo "Frontend job failed"
+            exit 1
+          fi
+          if [[ "${{ needs.backend.result }}" != "success" ]]; then
+            echo "Backend job failed"
+            exit 1
+          fi
+          if [[ "${{ needs.lighthouse.result }}" != "success" ]]; then
+            echo "Lighthouse CI failed (performance budget exceeded)"
+            exit 1
+          fi
+          if [[ "${{ needs.docker-build.result }}" != "success" ]]; then
+            echo "Docker build failed"
+            exit 1
+          fi
+          echo "All CI checks passed!"

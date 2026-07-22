@@ -63,3 +63,23 @@ class InternalServerErrorException(APIException):
             message=message,
             error_code="INTERNAL_SERVER_ERROR",
         )
+
+
+class DomainException(APIException):
+    def __init__(self, message: str = "A domain error occurred", status_code: int = 400, error_code: str = "DOMAIN_ERROR"):
+        super().__init__(
+            status_code=status_code,
+            message=message,
+            error_code=error_code,
+        )
+
+
+class SmsProviderException(DomainException):
+    def __init__(self, message: str = "SMS provider error", details: Optional[Any] = None):
+        super().__init__(
+            message=message,
+            status_code=502,
+            error_code="SMS_PROVIDER_ERROR",
+        )
+        self.details = details
+
