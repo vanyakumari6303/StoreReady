@@ -50,18 +50,13 @@ export default function Header({ setMobileOpen }: HeaderProps) {
     <>
       {/* ── Top Header Bar ──────────────────────────────────────────── */}
       <header
-        className="sticky top-0 z-10 flex items-center justify-between h-16 px-6 backdrop-blur-md"
-        style={{
-          backgroundColor: "color-mix(in srgb, var(--sr-surface) 90%, transparent)",
-          borderBottom: "1px solid var(--sr-border)",
-        }}
+        className="sticky top-0 z-10 flex items-center justify-between h-16 px-6 backdrop-blur-md bg-white/95 border-b border-[#E4E8E3]"
       >
         {/* Left: Mobile trigger + Breadcrumb */}
         <div className="flex items-center gap-4">
           <button
             onClick={() => setMobileOpen(true)}
-            className="md:hidden p-2 -ml-2 rounded-xl transition-colors"
-            style={{ color: "var(--sr-text-secondary)" }}
+            className="md:hidden p-2 -ml-2 rounded-xl transition-colors text-[#5F6368]"
             aria-label="Open sidebar"
           >
             <Menu className="w-5 h-5" aria-hidden="true" />
@@ -72,14 +67,13 @@ export default function Header({ setMobileOpen }: HeaderProps) {
             className="hidden sm:flex items-center gap-1.5 text-sm font-medium"
             aria-label="Breadcrumb"
           >
-            <div className="flex items-center gap-1.5" style={{ color: "var(--sr-text-muted)" }}>
+            <div className="flex items-center gap-1.5 text-[#5F6368]">
               <Store className="w-3.5 h-3.5" aria-hidden="true" />
               <span>StoreReady</span>
             </div>
-            <ChevronRight className="w-3.5 h-3.5" style={{ color: "var(--sr-text-muted)" }} aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 text-[#9AA0A6]" aria-hidden="true" />
             <span
-              className="font-bold capitalize"
-              style={{ color: "var(--sr-text-primary)" }}
+              className="font-extrabold capitalize text-[#1E1E1E]"
             >
               {getPageTitle()}
             </span>
@@ -87,8 +81,7 @@ export default function Header({ setMobileOpen }: HeaderProps) {
 
           {/* Mobile page title */}
           <h1
-            className="sm:hidden text-lg font-bold capitalize"
-            style={{ color: "var(--sr-text-primary)" }}
+            className="sm:hidden text-lg font-extrabold capitalize text-[#1E1E1E]"
           >
             {getPageTitle()}
           </h1>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { Building, Shield, Bell, Key, Save, CheckCircle, AlertCircle, Loader2, Wifi } from "lucide-react";
+import { Building, Shield, Bell, Key, Save, CheckCircle, AlertCircle, Loader2, Wifi, RotateCcw } from "lucide-react";
 import { api } from "@/lib/api/client";
 import { PROVIDER_LABELS } from "@/lib/api/integrations";
 
@@ -65,6 +65,7 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
   const [testing, setTesting] = useState<string | null>(null);
+  const [rotating, setRotating] = useState<string | null>(null);
   const [testResults, setTestResults] = useState<Record<string, { success: boolean; message: string }>>({});
   const [formData, setFormData] = useState<Record<string, Record<string, string>>>({});
   const [activeProvider, setActiveProvider] = useState<string | null>(null);
@@ -125,7 +126,7 @@ export default function SettingsPage() {
     }
   };
 
-  const handleTestConnection = async (provider: string) => {
+const handleTestConnection = async (provider: string) => {
     setTesting(provider);
     try {
       const creds = mergeWithMasked(provider, formData[provider] || {});
@@ -133,9 +134,24 @@ export default function SettingsPage() {
       setTestResults(prev => ({ ...prev, [provider]: { success: true, message: res.data.message } }));
     } catch (e: unknown) {
       const err = e as { response?: { data?: { detail?: string } }; message?: string };
-      setTestResults(prev => ({ ...prev, [provider]: { success: false, message: err.response?.data?.detail || err.message } }));
+      setTestResults(prev => ({ ...prev, [provider]: { success: false, message: err.response?.data?.detail || err.message || "Connection test failed" } }));
     } finally {
       setTesting(null);
+    }
+  };
+
+  const handleRotateWebhookSecret = async (provider: string) => {
+    if (provider !== "razorpay") return;
+    setRotating(provider);
+    try {
+      const res = await api.post(`/integrations/razorpay/webhook/secret/rotate`, { webhook_id: formData[provider]?.webhook_id || "" });
+      alert(`Webhook secret rotated successfully. New secret: ${res.data.new_secret}`);
+      await fetchIntegrations();
+    } catch (e: unknown) {
+      const err = e as { response?: { data?: { detail?: string } }; message?: string };
+      alert(`Failed to rotate secret: ${err.response?.data?.detail || err.message}`);
+    } finally {
+      setRotating(null);
     }
   };
 
@@ -215,6 +231,16 @@ export default function SettingsPage() {
                   {testResult.success ? <CheckCircle className="w-3 h-3" /> : <AlertCircle className="w-3 h-3" />}
                   {testResult.message}
                 </span>
+              )}
+              {provider === "razorpay" && hasWebhook && (
+                <button
+                  onClick={() => handleRotateWebhookSecret(provider)}
+                  disabled={rotating === provider}
+                  className="px-4 py-2 rounded-lg border border-amber-300 dark:border-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20 text-amber-700 dark:text-amber-300 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                >
+                  {rotating === provider ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
+                  Rotate Secret
+                </button>
               )}
             </div>
           </div>

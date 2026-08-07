@@ -271,7 +271,7 @@ export default function CustomersPage() {
         actions={
           <button
             onClick={() => setIsCreateOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-950 dark:bg-zinc-800 border border-zinc-900 dark:border-zinc-750 text-white text-xs font-bold shadow-lg hover:bg-zinc-900 transition-all"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#345C32] hover:bg-[#284926] text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
           >
             <UserPlus className="w-4 h-4" /> Add New Customer
           </button>
@@ -281,32 +281,32 @@ export default function CustomersPage() {
       {/* CRM Analytics KPI Grid - 11 Stats Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
         <StatCard label="Total Profiles" value={kpis.totalCount} sub="Verified signups" />
-        <StatCard label="Active Accounts" value={kpis.activeCount} sub="Currently enabled" color="var(--sr-success)" />
-        <StatCard label="VIP Buyers" value={kpis.vipCount} sub="LTV ≥ ₹25,000" color="var(--sr-primary)" />
+        <StatCard label="Active Accounts" value={kpis.activeCount} sub="Currently enabled" color="#345C32" />
+        <StatCard label="VIP Buyers" value={kpis.vipCount} sub="LTV ≥ ₹25,000" color="#345C32" />
         <StatCard label="Repeat Buyers" value={kpis.repeatCount} sub="5+ orders completed" />
         <StatCard label="Average LTV" value={formatCurrency(kpis.avgLtv)} sub="LTV ticket average" />
         <StatCard label="Average AOV" value={formatCurrency(kpis.avgAov)} sub="AOV order average" />
 
         {/* Second row stats */}
         <StatCard label="Dormant Shoppers" value={kpis.dormantCount} sub="No orders in 90 days" className="lg:col-span-2" color="var(--sr-error)" />
-        <StatCard label="Registrations Growth" value={`+${kpis.thisMonthCount} signups`} sub={`(${kpis.growthPct}% MoM)`} className="lg:col-span-2" color="var(--sr-success)" />
+        <StatCard label="Registrations Growth" value={`+${kpis.thisMonthCount} signups`} sub={`(${kpis.growthPct}% MoM)`} className="lg:col-span-2" color="#345C32" />
         <StatCard label="New buyers" value={kpis.newCount} sub="Created last 15 days" className="lg:col-span-2" />
       </div>
 
       {/* Growth Chart + Churn Card */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Customer Growth Bar Chart */}
-        <div className="lg:col-span-2 p-5 border rounded-2xl bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 shadow-xs space-y-4">
+        <div className="lg:col-span-2 p-5 border rounded-2xl bg-white border-[#E4E8E3] shadow-sm space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h4 className="text-xs font-black text-zinc-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
-                <TrendingUp className="w-4 h-4 text-indigo-500" /> Customer Growth
+              <h4 className="text-xs font-black text-[#1E1E1E] uppercase tracking-wider flex items-center gap-1.5">
+                <TrendingUp className="w-4 h-4 text-[#345C32]" /> Customer Growth
               </h4>
-              <p className="text-[10px] text-zinc-400 font-semibold mt-0.5">
+              <p className="text-[10px] text-[#5F6368] font-semibold mt-0.5">
                 New signups over the last 6 months
               </p>
             </div>
-            <span className="text-[10px] font-black text-indigo-600 bg-indigo-50 dark:bg-indigo-950/20 px-2 py-0.5 rounded">
+            <span className="text-[10px] font-black text-[#345C32] bg-[#EBFBF6] border border-[#A7F0DD] px-2 py-0.5 rounded">
               {kpis.thisMonthCount} this month
             </span>
           </div>
@@ -314,12 +314,12 @@ export default function CustomersPage() {
         </div>
 
         {/* Customer Churn Card */}
-        <div className="p-5 border rounded-2xl bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 shadow-xs space-y-4">
+        <div className="p-5 border rounded-2xl bg-white border-[#E4E8E3] shadow-sm space-y-4">
           <div>
-            <h4 className="text-xs font-black text-zinc-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
+            <h4 className="text-xs font-black text-[#1E1E1E] uppercase tracking-wider flex items-center gap-1.5">
               <ShieldAlert className="w-4 h-4 text-rose-500" /> Customer Health
             </h4>
-            <p className="text-[10px] text-zinc-400 font-semibold mt-0.5">
+            <p className="text-[10px] text-[#5F6368] font-semibold mt-0.5">
               Based on recency, frequency & LTV scores
             </p>
           </div>
@@ -332,12 +332,12 @@ export default function CustomersPage() {
           ) : (
             <div className="space-y-3">
               {[
-{
+              {
                 label: "Healthy Customers",
                 pct: churnStats.healthy,
                 count: churnStats.healthyCount,
                 color: "bg-emerald-500",
-                textColor: "text-emerald-600 dark:text-emerald-400",
+                textColor: "text-emerald-600",
                 desc: "Score ≥ 80",
               },
               {
@@ -345,7 +345,7 @@ export default function CustomersPage() {
                 pct: churnStats.atRisk,
                 count: churnStats.atRiskCount,
                 color: "bg-amber-400",
-                textColor: "text-amber-600 dark:text-amber-400",
+                textColor: "text-amber-600",
                 desc: "Score 50–79",
               },
               {
@@ -353,25 +353,25 @@ export default function CustomersPage() {
                 pct: churnStats.dormant,
                 count: churnStats.dormantCount,
                 color: "bg-rose-500",
-                textColor: "text-rose-600 dark:text-rose-400",
+                textColor: "text-rose-600",
                 desc: "Score < 50",
               },
               ].map((seg) => (
                 <div key={seg.label} className="space-y-1">
                   <div className="flex justify-between items-center text-xs font-bold">
                     <div>
-                      <span className="font-extrabold text-zinc-850 dark:text-zinc-200">{seg.label}</span>
-                      <span className="text-[9px] text-zinc-400 ml-1.5">({seg.desc})</span>
+                      <span className="font-extrabold text-[#1E1E1E]">{seg.label}</span>
+                      <span className="text-[9px] text-[#5F6368] ml-1.5">({seg.desc})</span>
                     </div>
                     <span className={`font-black text-sm ${seg.textColor}`}>{seg.pct}%</span>
                   </div>
-                  <div className="h-2 w-full bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                  <div className="h-2 w-full bg-zinc-100 rounded-full overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${seg.color}`}
                       style={{ width: `${seg.pct}%` }}
                     />
                   </div>
-                  <p className="text-[9px] text-zinc-400 font-semibold">{seg.count} customers</p>
+                  <p className="text-[9px] text-[#5F6368] font-semibold">{seg.count} customers</p>
                 </div>
               ))}
             </div>
@@ -381,22 +381,18 @@ export default function CustomersPage() {
 
       {/* Advanced Filters Toolbar */}
       <div
-        className="p-4 rounded-2xl border space-y-3.5"
-        style={{
-          backgroundColor: "var(--sr-surface)",
-          borderColor: "var(--sr-border)",
-        }}
+        className="p-4 rounded-2xl border bg-white border-[#E4E8E3] shadow-sm space-y-3.5"
       >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs font-bold">
           {/* Search bar */}
           <div className="relative w-full">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9AA0A6]" />
             <input
               type="text"
               placeholder="Search by Name, Email, GST, Tags, Tiers..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-medium focus:outline-none"
+              className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-[#E4E8E3] bg-[#F7F9F7] text-xs font-semibold text-[#1E1E1E] placeholder:text-[#9AA0A6] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
             />
           </div>
 
@@ -404,7 +400,7 @@ export default function CustomersPage() {
           <select
             value={tierFilter}
             onChange={(e) => setTierFilter(e.target.value)}
-            className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 focus:outline-none"
+            className="w-full px-3 py-2.5 rounded-xl border border-[#E4E8E3] bg-[#F7F9F7] text-xs font-semibold text-[#1E1E1E] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
           >
             <option value="all">All Loyalty Tiers</option>
             <option value="bronze">Bronze Member</option>
@@ -418,7 +414,7 @@ export default function CustomersPage() {
           <select
             value={segmentFilter}
             onChange={(e) => setSegmentFilter(e.target.value)}
-            className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 focus:outline-none"
+            className="w-full px-3 py-2.5 rounded-xl border border-[#E4E8E3] bg-[#F7F9F7] text-xs font-semibold text-[#1E1E1E] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
           >
             <option value="all">All Customer Segments</option>
             <option value="vip">VIP Customers</option>
@@ -430,11 +426,11 @@ export default function CustomersPage() {
       </div>
 
       {/* Customer Directory Table Listing */}
-      <div className="rounded-2xl border border-zinc-200 dark:border-zinc-900 bg-white dark:bg-zinc-900 overflow-hidden">
+      <div className="rounded-2xl border border-[#E4E8E3] bg-white overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs font-semibold">
             <thead>
-              <tr className="bg-zinc-50 dark:bg-zinc-950/20 text-zinc-450 border-b border-zinc-200 dark:border-zinc-800 text-[10px] uppercase tracking-wider">
+              <tr className="bg-[#F7F9F7] text-[#5F6368] border-b border-[#E4E8E3] text-[10px] uppercase tracking-wider font-extrabold">
                 <th className="p-4">Customer</th>
                 <th className="p-4">Loyalty Tier</th>
                 <th className="p-4 text-center">Segmentation Tags</th>

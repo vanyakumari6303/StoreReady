@@ -4,6 +4,7 @@ import React, { useState, useRef, useCallback } from "react";
 import { X, Save, AlertCircle, Upload, Link, ImageIcon, CheckCircle2 } from "lucide-react";
 import { createProduct } from "@/lib/api/inventory";
 import { saveProductImage } from "@/lib/utils/product-images";
+import { getProductImage } from "@/lib/catalog/product-images";
 
 interface ProductCreateModalProps {
   isOpen: boolean;
@@ -117,16 +118,21 @@ export default function ProductCreateModal({
 
     setLoading(true);
     try {
+      let resolvedImage = imageTab === "url" ? imageUrl.trim() : imagePreview;
+      if (!resolvedImage) {
+        resolvedImage = getProductImage(name.trim(), category.trim() || null);
+      }
+
       const created = await createProduct({
         name: name.trim(),
         description: description.trim() || null,
         price: priceNum,
         stock_quantity: stockNum,
         category: category.trim() || null,
+        image_url: resolvedImage,
       });
 
-      // Persist custom image in localStorage keyed by product ID
-      const resolvedImage = imageTab === "url" ? imageUrl.trim() : imagePreview;
+      // Persist image in localStorage keyed by product ID so it immediately reflects
       if (created?.id && resolvedImage) {
         saveProductImage(created.id, resolvedImage);
       }

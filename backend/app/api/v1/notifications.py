@@ -1,6 +1,7 @@
 import uuid
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
@@ -13,6 +14,20 @@ from app.schemas.notification import NotificationOut, NotificationRetryResponse
 from app.services.notification_service import NotificationService
 
 router = APIRouter()
+
+
+class SendSmsRequest(BaseModel):
+    phone: str = Field(..., description="Phone number in E.164 format (+1234567890)")
+    message: str = Field(..., min_length=1, max_length=1600, description="SMS message content")
+
+
+class SendSmsResponse(BaseModel):
+    success: bool
+    message: str
+    provider: str | None = None
+    message_id: str | None = None
+    error: str | None = None
+
 
 @router.get("/", response_model=List[NotificationOut])
 async def list_notifications(
@@ -59,3 +74,32 @@ async def retry_failed(
     retried_count = await NotificationService.retry_failed_notifications(db, tenant.id)
     await db.commit()
     return {"retried_count": retried_count}
+
+
+@router.post("/send-sms", response_model=SendSmsResponse)
+async def send_sms(
+    payload: SendSmsRequest,
+    current_user: User = Depends(get_admin_user),
+    tenant: Tenant = Depends(get_current_tenant),
+    db: AsyncSession = Depends(get_db)
+):
+    # Get the SMS provider for this tenant (uses Twilio credentials from integration settings)
+    sms_provider = await NotificationService.get_sms_provider(db, tenant.id)
+    
+    try:
+        resp = await sms_provider.send(payload.phone, payload.message)
+        success = resp.get("status") == "success"
+        return SendSmsResponse(
+            success=success,
+            message=resp.get("message_id") if success else resp.get("error", "Failed to send SMS"),
+            provider=resp.get("provider"),
+            message_id=resp.get("message_id") if success else None,
+            error=None if success else resp.get("error")
+        )
+    except Exception as e:
+        return SendSmsResponse(
+            success=False,
+            message=f"Failed to send SMS: {str(e)}",
+            provider="twilio",
+            error=str(e)
+        )

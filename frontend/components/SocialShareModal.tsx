@@ -5,6 +5,7 @@ import { X, Download, Share2, MessageSquare, Camera, Copy, Check } from "lucide-
 import { Product } from "@/types/api";
 import { formatCurrency } from "@/lib/utils/currency";
 import { getCategoryImage } from "@/lib/store-templates/category-images";
+import { getProductImage } from "@/lib/catalog/product-images";
 
 interface Props {
   isOpen: boolean;
@@ -74,7 +75,7 @@ export default function SocialShareModal({ isOpen, onClose, product, customImage
     const img = new Image();
     img.crossOrigin = "anonymous";
     
-    const imageSrc = customImage || getCategoryImage(product.category);
+    const imageSrc = customImage || product.image_url || getProductImage(product.name, product.category);
     img.src = imageSrc;
 
     img.onload = () => {

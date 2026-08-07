@@ -16,7 +16,7 @@ export default function SettingsPage() {
   const [tenantId, setTenantId] = useState("");
   const [copied, setCopied] = useState(false);
 
-  const { user } = useAuth();
+  const { user, refresh } = useAuth();
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
@@ -24,6 +24,14 @@ export default function SettingsPage() {
   const [phoneSuccess, setPhoneSuccess] = useState<string | null>(null);
   const [sendingOtp, setSendingOtp] = useState(false);
   const [verifyingOtp, setVerifyingOtp] = useState(false);
+
+  // Profile edit states
+  const [isEditingAccount, setIsEditingAccount] = useState(false);
+  const [editFullName, setEditFullName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [accountError, setAccountError] = useState<string | null>(null);
+  const [accountSuccess, setAccountSuccess] = useState<string | null>(null);
+  const [updatingAccount, setUpdatingAccount] = useState(false);
 
   // Integrations states
   const [integrations, setIntegrations] = useState<any[]>([]);
@@ -69,8 +77,10 @@ export default function SettingsPage() {
   const [googleActive, setGoogleActive] = useState(false);
 
   useEffect(() => {
-    if (user?.phone) {
-      setPhone(user.phone);
+    if (user) {
+      setPhone(user.phone || "");
+      setEditFullName(user.full_name || "");
+      setEditEmail(user.email || "");
     }
   }, [user]);
 
@@ -128,29 +138,64 @@ export default function SettingsPage() {
     }
   };
 
+  const handleSaveAccountDetails = async () => {
+    setAccountError(null);
+    setAccountSuccess(null);
+    if (!editFullName.trim()) {
+      setAccountError("Full Name cannot be empty.");
+      return;
+    }
+    if (!editEmail.trim()) {
+      setAccountError("Email Address cannot be empty.");
+      return;
+    }
+    setUpdatingAccount(true);
+    try {
+      await api.put("/auth/me", {
+        full_name: editFullName.trim(),
+        email: editEmail.trim(),
+      }, {
+        headers: {
+          "X-Tenant-ID": getStoredTenantId() || "default"
+        }
+      });
+      await refresh();
+      setAccountSuccess("Account details updated successfully!");
+      setIsEditingAccount(false);
+    } catch (err) {
+      console.error(err);
+      const e = err as { response?: { data?: { detail?: string } } };
+      setAccountError(e.response?.data?.detail || "Failed to update account details.");
+    } finally {
+      setUpdatingAccount(false);
+    }
+  };
+
   const fetchIntegrations = async () => {
     try {
-      const { data } = await api.get("/integrations", {
+      const response = await api.get("/integrations", {
         headers: { "X-Tenant-ID": getStoredTenantId() || "default" }
-      });
+      }).catch(() => ({ data: [] }));
+      
+      const data = Array.isArray(response?.data) ? response.data : [];
       setIntegrations(data);
       
       const rp = data.find((i: any) => i.provider === "razorpay");
-      if (rp) {
+      if (rp && rp.masked_credentials) {
         setRazorpayKeyId(rp.masked_credentials.key_id || "");
         setRazorpayKeySecret(rp.masked_credentials.key_secret || "");
         setRazorpayWebhookSecret(rp.webhook_configured ? "••••••••" : "");
-        setRazorpayActive(rp.is_active);
+        setRazorpayActive(rp.is_active || false);
       }
       const tw = data.find((i: any) => i.provider === "twilio");
-      if (tw) {
+      if (tw && tw.masked_credentials) {
         setTwilioSid(tw.masked_credentials.account_sid || "");
         setTwilioToken(tw.masked_credentials.auth_token || "");
         setTwilioFrom(tw.masked_credentials.from_number || "");
-        setTwilioActive(tw.is_active);
+        setTwilioActive(tw.is_active || false);
       }
       const em = data.find((i: any) => i.provider === "email");
-      if (em) {
+      if (em && em.masked_credentials) {
         setEmailType(em.masked_credentials.type || "smtp");
         setEmailSender(em.masked_credentials.sender || "");
         setSmtpHost(em.masked_credentials.host || "");
@@ -159,27 +204,27 @@ export default function SettingsPage() {
         setSmtpPassword(em.masked_credentials.password || "");
         setSmtpUseTls(em.masked_credentials.use_tls !== "False");
         setSendgridApiKey(em.masked_credentials.api_key || "");
-        setEmailActive(em.is_active);
+        setEmailActive(em.is_active || false);
       }
       const sr = data.find((i: any) => i.provider === "shiprocket");
-      if (sr) {
+      if (sr && sr.masked_credentials) {
         setShiprocketEmail(sr.masked_credentials.email || "");
         setShiprocketPassword(sr.masked_credentials.password || "");
-        setShiprocketActive(sr.is_active);
+        setShiprocketActive(sr.is_active || false);
       }
       const dv = data.find((i: any) => i.provider === "delhivery");
-      if (dv) {
+      if (dv && dv.masked_credentials) {
         setDelhiveryToken(dv.masked_credentials.token || "");
-        setDelhiveryActive(dv.is_active);
+        setDelhiveryActive(dv.is_active || false);
       }
       const gg = data.find((i: any) => i.provider === "google");
-      if (gg) {
+      if (gg && gg.masked_credentials) {
         setGoogleClientId(gg.masked_credentials.client_id || "");
         setGoogleClientSecret(gg.masked_credentials.client_secret || "");
-        setGoogleActive(gg.is_active);
+        setGoogleActive(gg.is_active || false);
       }
     } catch (err) {
-      console.error("Failed to load integrations", err);
+      console.warn("Integrations load handled gracefully:", err);
     } finally {
       setLoadingIntegrations(false);
     }
@@ -249,18 +294,18 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       {/* Title Header */}
-      <div>
-        <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
+      <div className="border-b border-[#E4E8E3] pb-5">
+        <h2 className="text-2xl md:text-3xl font-black tracking-tight text-[#1E1E1E]">
           System Settings
         </h2>
-        <p className="text-zinc-500 dark:text-zinc-400 font-medium">
+        <p className="text-[#5F6368] font-semibold text-xs mt-1">
           Customize tenant properties, credentials, outbound webhooks, and communication routes.
         </p>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-6 items-start">
         {/* Navigation Tabs */}
-        <div className="w-full lg:w-64 flex flex-row lg:flex-col gap-1 p-1 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-900 rounded-2xl overflow-x-auto">
+        <div className="w-full lg:w-64 flex flex-row lg:flex-col gap-1.5 p-1.5 bg-white border border-[#E4E8E3] rounded-2xl overflow-x-auto shadow-sm">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -268,10 +313,10 @@ export default function SettingsPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold tracking-wide transition-all whitespace-nowrap lg:w-full ${
+                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold tracking-wide transition-all whitespace-nowrap lg:w-full cursor-pointer ${
                   isActive
-                    ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/10"
-                    : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-850/50"
+                    ? "bg-[#345C32] text-white shadow-sm"
+                    : "text-[#5F6368] hover:text-[#1E1E1E] hover:bg-[#F7F9F7]"
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -282,37 +327,37 @@ export default function SettingsPage() {
         </div>
 
         {/* Settings Panel Content */}
-        <div className="flex-1 w-full p-6 md:p-8 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-900 rounded-2xl space-y-6">
+        <div className="flex-1 w-full p-6 md:p-8 bg-white border border-[#E4E8E3] rounded-2xl shadow-sm space-y-6">
           {activeTab === "tenant" && (
             <div className="space-y-6">
               <div>
-                <h3 className="text-lg font-bold text-zinc-900 dark:text-white">Tenant Organization</h3>
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">Configure global parameters for your organization tenant</p>
+                <h3 className="text-lg font-black text-[#1E1E1E]">Tenant Organization</h3>
+                <p className="text-xs text-[#5F6368] font-semibold mt-0.5">Configure global parameters for your organization tenant</p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Organization Name</label>
+                  <label className="text-xs font-bold text-[#1E1E1E]">Organization Name</label>
                   <input
                     type="text"
                     defaultValue="StoreReady Inc."
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-indigo-600 dark:focus:ring-indigo-500/20 text-sm font-medium"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4E8E3] bg-[#F7F9F7] text-xs font-semibold text-[#1E1E1E] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Tenant Slug</label>
+                  <label className="text-xs font-bold text-[#1E1E1E]">Tenant Slug</label>
                   <input
                     type="text"
                     defaultValue="storeready-inc"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-indigo-600 dark:focus:ring-indigo-500/20 text-sm font-medium"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4E8E3] bg-[#F7F9F7] text-xs font-semibold text-[#1E1E1E] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Billing Currency</label>
+                  <label className="text-xs font-bold text-[#1E1E1E]">Billing Currency</label>
                   <select 
                     value={currency}
                     onChange={(e) => setCurrency(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-indigo-600 dark:focus:ring-indigo-500/20 text-sm font-medium"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4E8E3] bg-[#F7F9F7] text-xs font-semibold text-[#1E1E1E] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                   >
                     <option value="USD">USD ($)</option>
                     <option value="INR">INR (₹)</option>
@@ -321,10 +366,11 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end pt-6 border-t border-zinc-150 dark:border-zinc-800">
-                <button 
+              <div className="flex items-center justify-end pt-6 border-t border-[#E4E8E3]">
+                <button
+                  type="button"
                   onClick={handleSaveTenantSettings}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-lg shadow-indigo-600/10 transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#345C32] hover:bg-[#284926] text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
                 >
                   <Save className="w-4 h-4" /> Save Tenant Settings
                 </button>
@@ -334,39 +380,105 @@ export default function SettingsPage() {
 
           {activeTab === "account" && (
             <div className="space-y-6">
-              <div>
-                <h3 className="text-lg font-bold text-zinc-900 dark:text-white">Account Details</h3>
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">Manage your profile credentials and password</p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-lg font-black text-[#1E1E1E]">Account Details</h3>
+                  <p className="text-xs text-[#5F6368] font-semibold mt-0.5">Manage your profile credentials and password</p>
+                </div>
+                {!isEditingAccount ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditFullName(user?.full_name || "");
+                      setEditEmail(user?.email || "");
+                      setIsEditingAccount(true);
+                      setAccountError(null);
+                      setAccountSuccess(null);
+                    }}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#345C32] hover:bg-[#345C32]/5 text-[#345C32] text-xs font-bold transition-all cursor-pointer bg-transparent"
+                  >
+                    Edit Profile
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={updatingAccount}
+                      onClick={() => setIsEditingAccount(false)}
+                      className="px-4 py-2 rounded-xl border border-[#E4E8E3] hover:bg-[#F7F9F7] text-[#1E1E1E] text-xs font-bold transition-all cursor-pointer bg-transparent"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={updatingAccount}
+                      onClick={handleSaveAccountDetails}
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#345C32] hover:bg-[#284926] text-white text-xs font-bold transition-all cursor-pointer"
+                    >
+                      {updatingAccount ? (
+                        <>
+                          <RefreshCw className="w-3.5 h-3.5 animate-spin" /> Saving...
+                        </>
+                      ) : (
+                        "Save Changes"
+                      )}
+                    </button>
+                  </div>
+                )}
               </div>
+
+              {accountError && (
+                <div className="p-3.5 rounded-xl border border-red-200 bg-red-50 text-xs font-semibold text-red-600 flex items-start gap-2 animate-fade-in">
+                  <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                  <span>{accountError}</span>
+                </div>
+              )}
+
+              {accountSuccess && (
+                <div className="p-3.5 rounded-xl border border-[#A7F0DD] bg-[#EBFBF6] text-xs font-bold text-[#345C32] flex items-start gap-2 animate-fade-in">
+                  <CheckCircle2 className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                  <span>{accountSuccess}</span>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Full Name</label>
+                  <label className="text-xs font-bold text-[#1E1E1E]">Full Name</label>
                   <input
                     type="text"
-                    defaultValue={user?.full_name || "Vanya Kumari"}
-                    readOnly
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none text-sm font-medium text-zinc-500"
+                    value={isEditingAccount ? editFullName : (user?.full_name || "")}
+                    onChange={(e) => setEditFullName(e.target.value)}
+                    readOnly={!isEditingAccount}
+                    className={`w-full px-3.5 py-2.5 rounded-xl border transition-all text-xs font-extrabold text-[#1E1E1E] focus:outline-none ${
+                      isEditingAccount 
+                        ? "border-[#345C32] bg-white focus:ring-2 focus:ring-[#A7F0DD]/30" 
+                        : "border-[#E4E8E3] bg-[#F7F9F7]"
+                    }`}
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Email Address</label>
+                  <label className="text-xs font-bold text-[#1E1E1E]">Email Address</label>
                   <input
                     type="email"
-                    defaultValue={user?.email || "vanyakumari6303@gmail.com"}
-                    readOnly
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none text-sm font-medium text-zinc-500"
+                    value={isEditingAccount ? editEmail : (user?.email || "")}
+                    onChange={(e) => setEditEmail(e.target.value)}
+                    readOnly={!isEditingAccount}
+                    className={`w-full px-3.5 py-2.5 rounded-xl border transition-all text-xs font-extrabold text-[#1E1E1E] focus:outline-none ${
+                      isEditingAccount 
+                        ? "border-[#345C32] bg-white focus:ring-2 focus:ring-[#A7F0DD]/30" 
+                        : "border-[#E4E8E3] bg-[#F7F9F7]"
+                    }`}
                   />
                 </div>
                 
                 <div className="space-y-2 md:col-span-2">
-                  <label className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Tenant ID</label>
+                  <label className="text-xs font-bold text-[#1E1E1E]">Tenant ID</label>
                   <div className="relative flex items-center max-w-md">
                     <input
                       type="text"
                       value={tenantId}
                       readOnly
-                      className="w-full pl-3.5 pr-20 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none text-sm font-mono text-zinc-500 dark:text-zinc-400 select-all"
+                      className="w-full pl-3.5 pr-20 py-2.5 rounded-xl border border-[#E4E8E3] bg-[#F7F9F7] text-xs font-mono font-bold text-[#1E1E1E] focus:outline-none select-all"
                     />
                     <button
                       type="button"
@@ -375,43 +487,43 @@ export default function SettingsPage() {
                         setCopied(true);
                         setTimeout(() => setCopied(false), 2000);
                       }}
-                      className="absolute right-2 px-3 py-1.5 rounded-lg bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-700 dark:text-zinc-300 transition-colors"
+                      className="absolute right-2 px-3 py-1.5 rounded-lg bg-[#E4E8E3] hover:bg-zinc-300 text-xs font-bold text-[#1E1E1E] transition-colors cursor-pointer"
                     >
                       {copied ? "Copied!" : "Copy"}
                     </button>
                   </div>
                 </div>
 
-                <div className="space-y-4 md:col-span-2 p-5 rounded-2xl border border-zinc-150 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/20">
-                  <div className="flex items-center gap-2">
-                    <Phone className="w-5 h-5 text-indigo-650 dark:text-indigo-400" />
+                <div className="space-y-4 md:col-span-2 p-5 rounded-2xl border border-[#E4E8E3] bg-[#F7F9F7]">
+                  <div className="flex items-center gap-2.5">
+                    <Phone className="w-5 h-5 text-[#345C32]" />
                     <div>
-                      <h4 className="text-sm font-bold text-zinc-900 dark:text-white">Mobile Number Verification</h4>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400">Secure your StoreReady account with phone SMS verification</p>
+                      <h4 className="text-sm font-extrabold text-[#1E1E1E]">Mobile Number Verification</h4>
+                      <p className="text-xs text-[#5F6368] font-semibold mt-0.5">Secure your StoreReady account with phone SMS verification</p>
                     </div>
                   </div>
 
                   {phoneError && (
-                    <div className="p-3.5 rounded-xl border border-red-200 bg-red-50 dark:border-red-950/40 dark:bg-red-950/10 text-xs font-semibold text-red-600 flex items-start gap-2">
+                    <div className="p-3.5 rounded-xl border border-red-200 bg-red-50 text-xs font-semibold text-red-600 flex items-start gap-2">
                       <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
                       <span>{phoneError}</span>
                     </div>
                   )}
 
                   {phoneSuccess && (
-                    <div className="p-3.5 rounded-xl border border-green-200 bg-green-50 dark:border-green-950/40 dark:bg-green-950/10 text-xs font-semibold text-green-600 flex items-start gap-2">
+                    <div className="p-3.5 rounded-xl border border-[#A7F0DD] bg-[#EBFBF6] text-xs font-bold text-[#345C32] flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 mt-0.5 flex-shrink-0" />
                       <span>{phoneSuccess}</span>
                     </div>
                   )}
 
                   {user?.phone ? (
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-green-150 bg-green-50/20 dark:border-green-900/30 dark:bg-green-950/10">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-[#A7F0DD] bg-[#EBFBF6]">
                       <div className="space-y-1">
-                        <span className="text-[10px] uppercase font-black text-green-600 tracking-wider">Verified Mobile Number</span>
-                        <p className="text-sm font-mono text-zinc-850 dark:text-zinc-200 font-bold">{user.phone}</p>
+                        <span className="text-[10px] uppercase font-black text-[#345C32] tracking-wider">Verified Mobile Number</span>
+                        <p className="text-sm font-mono text-[#1E1E1E] font-bold">{user.phone}</p>
                       </div>
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400 text-xs font-bold">
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#345C32] text-white text-xs font-bold">
                         <CheckCircle2 className="w-3.5 h-3.5" /> Verified
                       </div>
                     </div>
@@ -419,20 +531,20 @@ export default function SettingsPage() {
                     <div className="space-y-4">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-1.5">
-                          <label className="text-xs font-bold text-zinc-550 uppercase tracking-wider">Phone Number (E.164 Format)</label>
+                          <label className="text-xs font-bold text-[#1E1E1E] uppercase tracking-wider">Phone Number (E.164 Format)</label>
                           <input
                             type="text"
                             placeholder="+919876543210"
                             disabled={otpSent || sendingOtp || verifyingOtp}
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
-                            className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-600 dark:focus:ring-indigo-500/20 text-sm font-semibold"
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4E8E3] bg-white text-xs font-bold text-[#1E1E1E] placeholder:text-[#9AA0A6] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                           />
                         </div>
 
                         {otpSent && (
                           <div className="space-y-1.5 animate-fade-in">
-                            <label className="text-xs font-bold text-zinc-550 uppercase tracking-wider">6-Digit OTP Code</label>
+                            <label className="text-xs font-bold text-[#1E1E1E] uppercase tracking-wider">6-Digit OTP Code</label>
                             <input
                               type="text"
                               maxLength={6}
@@ -440,7 +552,7 @@ export default function SettingsPage() {
                               disabled={verifyingOtp}
                               value={otp}
                               onChange={(e) => setOtp(e.target.value)}
-                              className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-indigo-600 dark:focus:ring-indigo-500/20 text-sm font-semibold tracking-widest text-center"
+                              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4E8E3] bg-white text-xs font-bold text-[#1E1E1E] placeholder:text-[#9AA0A6] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32] tracking-widest text-center"
                             />
                           </div>
                         )}
@@ -452,7 +564,7 @@ export default function SettingsPage() {
                             type="button"
                             onClick={handleSendOtp}
                             disabled={sendingOtp || !phone.trim()}
-                            className="px-4 py-2.5 rounded-xl bg-indigo-650 hover:bg-indigo-700 text-white text-xs font-bold shadow-md transition-colors disabled:opacity-60"
+                            className="px-4 py-2.5 rounded-xl bg-[#345C32] hover:bg-[#284926] text-white text-xs font-bold shadow-sm transition-all disabled:opacity-60 cursor-pointer"
                           >
                             {sendingOtp ? "Sending SMS..." : "Send Verification SMS"}
                           </button>
@@ -462,7 +574,7 @@ export default function SettingsPage() {
                               type="button"
                               onClick={handleVerifyOtp}
                               disabled={verifyingOtp || otp.length !== 6}
-                              className="px-4 py-2.5 rounded-xl bg-green-650 hover:bg-green-700 text-white text-xs font-bold shadow-md transition-colors disabled:opacity-60"
+                              className="px-4 py-2.5 rounded-xl bg-[#345C32] hover:bg-[#284926] text-white text-xs font-bold shadow-sm transition-all disabled:opacity-60 cursor-pointer"
                             >
                               {verifyingOtp ? "Verifying..." : "Verify Code"}
                             </button>
@@ -474,7 +586,7 @@ export default function SettingsPage() {
                                 setPhoneError(null);
                                 setPhoneSuccess(null);
                               }}
-                              className="px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-850 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 text-xs font-bold transition-colors"
+                              className="px-4 py-2.5 rounded-xl border border-[#E4E8E3] bg-white hover:bg-[#F7F9F7] text-[#5F6368] text-xs font-bold transition-all cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -491,21 +603,21 @@ export default function SettingsPage() {
           {activeTab === "notifications" && (
             <div className="space-y-6">
               <div>
-                <h3 className="text-lg font-bold text-zinc-900 dark:text-white">Notification Preferences</h3>
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">Configure outbound alerting options for staff and customers</p>
+                <h3 className="text-lg font-black text-[#1E1E1E]">Notification Preferences</h3>
+                <p className="text-xs text-[#5F6368] font-semibold mt-0.5">Configure outbound alerting options for staff and customers</p>
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {[
                   { name: "Email Alerts", desc: "Send summary emails on low stock alerts and orders.", defaultChecked: true },
                   { name: "SMS Delivery Updates", desc: "Notify customers via SMS on label creation.", defaultChecked: false },
                   { name: "Slack Real-time Webhooks", desc: "Post logs to your slack workspace directly.", defaultChecked: true },
                 ].map((item, idx) => (
-                  <label key={idx} className="flex items-start gap-4 p-4 rounded-xl border border-zinc-150 dark:border-zinc-800/80 hover:bg-zinc-50/50 dark:hover:bg-zinc-950/20 cursor-pointer">
-                    <input type="checkbox" defaultChecked={item.defaultChecked} className="mt-1 accent-indigo-600 h-4.5 w-4.5 rounded" />
+                  <label key={idx} className="flex items-start gap-3.5 p-4 rounded-2xl border border-[#E4E8E3] bg-[#F7F9F7] hover:border-[#345C32] transition-all cursor-pointer">
+                    <input type="checkbox" defaultChecked={item.defaultChecked} className="mt-0.5 accent-[#345C32] h-4.5 w-4.5 rounded cursor-pointer" />
                     <div>
-                      <p className="text-sm font-semibold text-zinc-900 dark:text-white">{item.name}</p>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">{item.desc}</p>
+                      <p className="text-sm font-extrabold text-[#1E1E1E]">{item.name}</p>
+                      <p className="text-xs text-[#5F6368] font-semibold mt-0.5">{item.desc}</p>
                     </div>
                   </label>
                 ))}
@@ -516,70 +628,70 @@ export default function SettingsPage() {
           {activeTab === "keys" && (
             <div className="space-y-8">
               <div>
-                <h3 className="text-lg font-bold text-zinc-900 dark:text-white">API Credentials & Keys</h3>
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">Integrate credentials for secure external checkout providers and integrations.</p>
+                <h3 className="text-lg font-black text-[#1E1E1E]">API Credentials & Keys</h3>
+                <p className="text-xs text-[#5F6368] font-semibold mt-0.5">Integrate credentials for secure external checkout providers and integrations.</p>
               </div>
 
               {loadingIntegrations ? (
-                <div className="flex items-center justify-center py-10 gap-2 text-sm text-zinc-500">
-                  <RefreshCw className="w-5 h-5 animate-spin" /> Loading configurations...
+                <div className="flex items-center justify-center py-10 gap-2 text-sm text-[#5F6368] font-bold">
+                  <RefreshCw className="w-5 h-5 animate-spin text-[#345C32]" /> Loading configurations...
                 </div>
               ) : (
                 <div className="space-y-6">
                   {/* Razorpay Integration */}
-                  <div className="p-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 space-y-4">
+                  <div className="p-6 rounded-2xl border border-[#E4E8E3] bg-[#F7F9F7] space-y-4 shadow-sm">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <CreditCard className="w-5 h-5 text-blue-500" />
+                        <CreditCard className="w-5 h-5 text-[#345C32]" />
                         <div>
-                          <h4 className="text-sm font-bold text-zinc-900 dark:text-white">Razorpay Payments</h4>
-                          <p className="text-xs text-zinc-500">Process secure credit cards and UPI checkouts</p>
+                          <h4 className="text-sm font-extrabold text-[#1E1E1E]">Razorpay Payments</h4>
+                          <p className="text-xs text-[#5F6368] font-semibold">Process secure credit cards and UPI checkouts</p>
                         </div>
                       </div>
-                      <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${
-                        razorpayActive ? "bg-green-100 text-green-800 dark:bg-green-950/30 dark:text-green-400" : "bg-zinc-100 text-zinc-650 dark:bg-zinc-900 dark:text-zinc-505"
+                      <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full border ${
+                        razorpayActive ? "bg-[#EBFBF6] text-[#345C32] border-[#A7F0DD]" : "bg-zinc-100 text-[#5F6368] border-[#E4E8E3]"
                       }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${razorpayActive ? "bg-green-500" : "bg-zinc-400"}`}></span>
+                        <span className={`w-2 h-2 rounded-full ${razorpayActive ? "bg-[#345C32]" : "bg-zinc-400"}`}></span>
                         {razorpayActive ? "Active" : "Inactive"}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-1">
-                        <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Razorpay Key ID</label>
+                        <label className="text-xs font-bold text-[#1E1E1E]">Razorpay Key ID</label>
                         <input
                           type="text"
                           value={razorpayKeyId}
                           onChange={(e) => setRazorpayKeyId(e.target.value)}
-                          className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Razorpay Key Secret</label>
+                        <label className="text-xs font-bold text-[#1E1E1E]">Razorpay Key Secret</label>
                         <input
                           type="password"
                           value={razorpayKeySecret}
                           onChange={(e) => setRazorpayKeySecret(e.target.value)}
-                          className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                         />
                       </div>
                       <div className="space-y-1 md:col-span-2">
-                        <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Webhook Secret</label>
+                        <label className="text-xs font-bold text-[#1E1E1E]">Webhook Secret</label>
                         <input
                           type="password"
                           placeholder="Configure webhook secret for signature verification"
                           value={razorpayWebhookSecret}
                           onChange={(e) => setRazorpayWebhookSecret(e.target.value)}
-                          className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] placeholder:text-[#9AA0A6] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                         />
                       </div>
                       <div className="space-y-1 md:col-span-2">
-                        <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Webhook Forwarding target URL</label>
+                        <label className="text-xs font-bold text-[#1E1E1E]">Webhook Forwarding target URL</label>
                         <input
                           type="text"
                           readOnly
                           value={`${typeof window !== "undefined" ? window.location.origin : ""}/api/v1/integrations/webhooks/razorpay`}
-                          className="w-full px-3 py-2 text-xs font-mono rounded-xl bg-zinc-100 dark:bg-zinc-900 text-zinc-500 focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-xs font-mono font-bold rounded-xl border border-[#E4E8E3] bg-white text-[#345C32] focus:outline-none"
                         />
                       </div>
                     </div>
@@ -590,9 +702,9 @@ export default function SettingsPage() {
                           type="checkbox"
                           checked={razorpayActive}
                           onChange={(e) => setRazorpayActive(e.target.checked)}
-                          className="accent-indigo-650"
+                          className="accent-[#345C32] h-4 w-4 rounded cursor-pointer"
                         />
-                        <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-350">Enable Razorpay</span>
+                        <span className="text-xs font-extrabold text-[#1E1E1E]">Enable Razorpay</span>
                       </label>
 
                       <div className="flex items-center gap-2">
@@ -600,7 +712,7 @@ export default function SettingsPage() {
                           type="button"
                           onClick={() => handleTestConnection("razorpay", { key_id: razorpayKeyId, key_secret: razorpayKeySecret })}
                           disabled={testingProvider === "razorpay"}
-                          className="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-xs font-bold text-zinc-650 hover:bg-zinc-50 transition-colors"
+                          className="px-3.5 py-2 rounded-xl border border-[#E4E8E3] bg-white text-xs font-bold text-[#345C32] hover:bg-[#F7F9F7] transition-all cursor-pointer"
                         >
                           {testingProvider === "razorpay" ? "Testing..." : "Test Connection"}
                         </button>
@@ -608,7 +720,7 @@ export default function SettingsPage() {
                           type="button"
                           onClick={() => handleUpdateIntegration("razorpay", { key_id: razorpayKeyId, key_secret: razorpayKeySecret }, razorpayWebhookSecret, razorpayActive)}
                           disabled={savingProvider === "razorpay"}
-                          className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-750 text-white text-xs font-bold transition-colors"
+                          className="px-4 py-2 rounded-xl bg-[#345C32] hover:bg-[#284926] text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
                         >
                           {savingProvider === "razorpay" ? "Saving..." : "Save Settings"}
                         </button>
@@ -617,40 +729,40 @@ export default function SettingsPage() {
                   </div>
 
                   {/* Shiprocket Integration */}
-                  <div className="p-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 space-y-4">
+                  <div className="p-6 rounded-2xl border border-[#E4E8E3] bg-[#F7F9F7] space-y-4 shadow-sm">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <Truck className="w-5 h-5 text-purple-500" />
+                        <Truck className="w-5 h-5 text-[#345C32]" />
                         <div>
-                          <h4 className="text-sm font-bold text-zinc-900 dark:text-white">Shiprocket Shipping</h4>
-                          <p className="text-xs text-zinc-500">Calculate rates, generate labels, and track shipments</p>
+                          <h4 className="text-sm font-extrabold text-[#1E1E1E]">Shiprocket Shipping</h4>
+                          <p className="text-xs text-[#5F6368] font-semibold">Calculate rates, generate labels, and track shipments</p>
                         </div>
                       </div>
-                      <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${
-                        shiprocketActive ? "bg-green-100 text-green-800 dark:bg-green-950/30 dark:text-green-400" : "bg-zinc-100 text-zinc-650 dark:bg-zinc-900 dark:text-zinc-505"
+                      <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full border ${
+                        shiprocketActive ? "bg-[#EBFBF6] text-[#345C32] border-[#A7F0DD]" : "bg-zinc-100 text-[#5F6368] border-[#E4E8E3]"
                       }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${shiprocketActive ? "bg-green-500" : "bg-zinc-400"}`}></span>
+                        <span className={`w-2 h-2 rounded-full ${shiprocketActive ? "bg-[#345C32]" : "bg-zinc-400"}`}></span>
                         {shiprocketActive ? "Active" : "Inactive"}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-1">
-                        <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Shiprocket Email</label>
+                        <label className="text-xs font-bold text-[#1E1E1E]">Shiprocket Email</label>
                         <input
                           type="text"
                           value={shiprocketEmail}
                           onChange={(e) => setShiprocketEmail(e.target.value)}
-                          className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Shiprocket Password</label>
+                        <label className="text-xs font-bold text-[#1E1E1E]">Shiprocket Password</label>
                         <input
                           type="password"
                           value={shiprocketPassword}
                           onChange={(e) => setShiprocketPassword(e.target.value)}
-                          className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                         />
                       </div>
                     </div>
@@ -661,9 +773,9 @@ export default function SettingsPage() {
                           type="checkbox"
                           checked={shiprocketActive}
                           onChange={(e) => setShiprocketActive(e.target.checked)}
-                          className="accent-indigo-650"
+                          className="accent-[#345C32] h-4 w-4 rounded cursor-pointer"
                         />
-                        <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-355">Enable Shiprocket</span>
+                        <span className="text-xs font-extrabold text-[#1E1E1E]">Enable Shiprocket</span>
                       </label>
 
                       <div className="flex items-center gap-2">
@@ -671,7 +783,7 @@ export default function SettingsPage() {
                           type="button"
                           onClick={() => handleTestConnection("shiprocket", { email: shiprocketEmail, password: shiprocketPassword })}
                           disabled={testingProvider === "shiprocket"}
-                          className="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-xs font-bold text-zinc-650 hover:bg-zinc-50 transition-colors"
+                          className="px-3.5 py-2 rounded-xl border border-[#E4E8E3] bg-white text-xs font-bold text-[#345C32] hover:bg-[#F7F9F7] transition-all cursor-pointer"
                         >
                           {testingProvider === "shiprocket" ? "Testing..." : "Test Connection"}
                         </button>
@@ -679,7 +791,7 @@ export default function SettingsPage() {
                           type="button"
                           onClick={() => handleUpdateIntegration("shiprocket", { email: shiprocketEmail, password: shiprocketPassword }, undefined, shiprocketActive)}
                           disabled={savingProvider === "shiprocket"}
-                          className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-750 text-white text-xs font-bold transition-colors"
+                          className="px-4 py-2 rounded-xl bg-[#345C32] hover:bg-[#284926] text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
                         >
                           {savingProvider === "shiprocket" ? "Saving..." : "Save Settings"}
                         </button>
@@ -688,30 +800,30 @@ export default function SettingsPage() {
                   </div>
 
                   {/* Delhivery Integration */}
-                  <div className="p-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 space-y-4">
+                  <div className="p-6 rounded-2xl border border-[#E4E8E3] bg-[#F7F9F7] space-y-4 shadow-sm">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <Truck className="w-5 h-5 text-orange-500" />
+                        <Truck className="w-5 h-5 text-[#345C32]" />
                         <div>
-                          <h4 className="text-sm font-bold text-zinc-900 dark:text-white">Delhivery Logistics</h4>
-                          <p className="text-xs text-zinc-500">Enable direct express shipping integrations</p>
+                          <h4 className="text-sm font-extrabold text-[#1E1E1E]">Delhivery Logistics</h4>
+                          <p className="text-xs text-[#5F6368] font-semibold">Enable direct express shipping integrations</p>
                         </div>
                       </div>
-                      <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${
-                        delhiveryActive ? "bg-green-100 text-green-800 dark:bg-green-950/30 dark:text-green-400" : "bg-zinc-100 text-zinc-650 dark:bg-zinc-900 dark:text-zinc-505"
+                      <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full border ${
+                        delhiveryActive ? "bg-[#EBFBF6] text-[#345C32] border-[#A7F0DD]" : "bg-zinc-100 text-[#5F6368] border-[#E4E8E3]"
                       }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${delhiveryActive ? "bg-green-500" : "bg-zinc-400"}`}></span>
+                        <span className={`w-2 h-2 rounded-full ${delhiveryActive ? "bg-[#345C32]" : "bg-zinc-400"}`}></span>
                         {delhiveryActive ? "Active" : "Inactive"}
                       </span>
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Delhivery API Token</label>
+                      <label className="text-xs font-bold text-[#1E1E1E]">Delhivery API Token</label>
                       <input
                         type="password"
                         value={delhiveryToken}
                         onChange={(e) => setDelhiveryToken(e.target.value)}
-                        className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus:outline-none"
+                        className="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                       />
                     </div>
 
@@ -721,9 +833,9 @@ export default function SettingsPage() {
                           type="checkbox"
                           checked={delhiveryActive}
                           onChange={(e) => setDelhiveryActive(e.target.checked)}
-                          className="accent-indigo-650"
+                          className="accent-[#345C32] h-4 w-4 rounded cursor-pointer"
                         />
-                        <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-350">Enable Delhivery</span>
+                        <span className="text-xs font-extrabold text-[#1E1E1E]">Enable Delhivery</span>
                       </label>
 
                       <div className="flex items-center gap-2">
@@ -731,7 +843,7 @@ export default function SettingsPage() {
                           type="button"
                           onClick={() => handleTestConnection("delhivery", { token: delhiveryToken })}
                           disabled={testingProvider === "delhivery"}
-                          className="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-xs font-bold text-zinc-650 hover:bg-zinc-50 transition-colors"
+                          className="px-3.5 py-2 rounded-xl border border-[#E4E8E3] bg-white text-xs font-bold text-[#345C32] hover:bg-[#F7F9F7] transition-all cursor-pointer"
                         >
                           {testingProvider === "delhivery" ? "Testing..." : "Test Connection"}
                         </button>
@@ -739,7 +851,7 @@ export default function SettingsPage() {
                           type="button"
                           onClick={() => handleUpdateIntegration("delhivery", { token: delhiveryToken }, undefined, delhiveryActive)}
                           disabled={savingProvider === "delhivery"}
-                          className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-750 text-white text-xs font-bold transition-colors"
+                          className="px-4 py-2 rounded-xl bg-[#345C32] hover:bg-[#284926] text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
                         >
                           {savingProvider === "delhivery" ? "Saving..." : "Save Settings"}
                         </button>
@@ -748,50 +860,50 @@ export default function SettingsPage() {
                   </div>
 
                   {/* Twilio SMS Integration */}
-                  <div className="p-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 space-y-4">
+                  <div className="p-6 rounded-2xl border border-[#E4E8E3] bg-[#F7F9F7] space-y-4 shadow-sm">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <MessageSquare className="w-5 h-5 text-red-500" />
+                        <MessageSquare className="w-5 h-5 text-[#345C32]" />
                         <div>
-                          <h4 className="text-sm font-bold text-zinc-900 dark:text-white">Twilio Communications</h4>
-                          <p className="text-xs text-zinc-500">Send automatic OTP verification codes and message triggers</p>
+                          <h4 className="text-sm font-extrabold text-[#1E1E1E]">Twilio Communications</h4>
+                          <p className="text-xs text-[#5F6368] font-semibold">Send automatic OTP verification codes and message triggers</p>
                         </div>
                       </div>
-                      <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${
-                        twilioActive ? "bg-green-100 text-green-800 dark:bg-green-950/30 dark:text-green-400" : "bg-zinc-100 text-zinc-650 dark:bg-zinc-900 dark:text-zinc-505"
+                      <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full border ${
+                        twilioActive ? "bg-[#EBFBF6] text-[#345C32] border-[#A7F0DD]" : "bg-zinc-100 text-[#5F6368] border-[#E4E8E3]"
                       }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${twilioActive ? "bg-green-500" : "bg-zinc-400"}`}></span>
+                        <span className={`w-2 h-2 rounded-full ${twilioActive ? "bg-[#345C32]" : "bg-zinc-400"}`}></span>
                         {twilioActive ? "Active" : "Inactive"}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="space-y-1">
-                        <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Twilio Account SID</label>
+                        <label className="text-xs font-bold text-[#1E1E1E]">Twilio Account SID</label>
                         <input
                           type="text"
                           value={twilioSid}
                           onChange={(e) => setTwilioSid(e.target.value)}
-                          className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Twilio Auth Token</label>
+                        <label className="text-xs font-bold text-[#1E1E1E]">Twilio Auth Token</label>
                         <input
                           type="password"
                           value={twilioToken}
                           onChange={(e) => setTwilioToken(e.target.value)}
-                          className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">From Phone Number</label>
+                        <label className="text-xs font-bold text-[#1E1E1E]">From Phone Number</label>
                         <input
                           type="text"
                           placeholder="+1234567890"
                           value={twilioFrom}
                           onChange={(e) => setTwilioFrom(e.target.value)}
-                          className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] placeholder:text-[#9AA0A6] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                         />
                       </div>
                     </div>
@@ -802,9 +914,9 @@ export default function SettingsPage() {
                           type="checkbox"
                           checked={twilioActive}
                           onChange={(e) => setTwilioActive(e.target.checked)}
-                          className="accent-indigo-650"
+                          className="accent-[#345C32] h-4 w-4 rounded cursor-pointer"
                         />
-                        <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-350">Enable Twilio SMS</span>
+                        <span className="text-xs font-extrabold text-[#1E1E1E]">Enable Twilio SMS</span>
                       </label>
 
                       <div className="flex items-center gap-2">
@@ -812,7 +924,7 @@ export default function SettingsPage() {
                           type="button"
                           onClick={() => handleTestConnection("twilio", { account_sid: twilioSid, auth_token: twilioToken, from_number: twilioFrom })}
                           disabled={testingProvider === "twilio"}
-                          className="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-xs font-bold text-zinc-650 hover:bg-zinc-50 transition-colors"
+                          className="px-3.5 py-2 rounded-xl border border-[#E4E8E3] bg-white text-xs font-bold text-[#345C32] hover:bg-[#F7F9F7] transition-all cursor-pointer"
                         >
                           {testingProvider === "twilio" ? "Testing..." : "Test Connection"}
                         </button>
@@ -820,7 +932,7 @@ export default function SettingsPage() {
                           type="button"
                           onClick={() => handleUpdateIntegration("twilio", { account_sid: twilioSid, auth_token: twilioToken, from_number: twilioFrom }, undefined, twilioActive)}
                           disabled={savingProvider === "twilio"}
-                          className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-750 text-white text-xs font-bold transition-colors"
+                          className="px-4 py-2 rounded-xl bg-[#345C32] hover:bg-[#284926] text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
                         >
                           {savingProvider === "twilio" ? "Saving..." : "Save Settings"}
                         </button>
@@ -829,30 +941,30 @@ export default function SettingsPage() {
                   </div>
 
                   {/* Email Settings Integration */}
-                  <div className="p-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 space-y-4">
+                  <div className="p-6 rounded-2xl border border-[#E4E8E3] bg-[#F7F9F7] space-y-4 shadow-sm">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <Mail className="w-5 h-5 text-indigo-500" />
+                        <Mail className="w-5 h-5 text-[#345C32]" />
                         <div>
-                          <h4 className="text-sm font-bold text-zinc-900 dark:text-white">Email Delivery Settings</h4>
-                          <p className="text-xs text-zinc-500">Select active provider for customer transaction alerts</p>
+                          <h4 className="text-sm font-extrabold text-[#1E1E1E]">Email Delivery Settings</h4>
+                          <p className="text-xs text-[#5F6368] font-semibold">Select active provider for customer transaction alerts</p>
                         </div>
                       </div>
-                      <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${
-                        emailActive ? "bg-green-100 text-green-800 dark:bg-green-950/30 dark:text-green-400" : "bg-zinc-100 text-zinc-650 dark:bg-zinc-900 dark:text-zinc-505"
+                      <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full border ${
+                        emailActive ? "bg-[#EBFBF6] text-[#345C32] border-[#A7F0DD]" : "bg-zinc-100 text-[#5F6368] border-[#E4E8E3]"
                       }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${emailActive ? "bg-green-500" : "bg-zinc-400"}`}></span>
+                        <span className={`w-2 h-2 rounded-full ${emailActive ? "bg-[#345C32]" : "bg-zinc-400"}`}></span>
                         {emailActive ? "Active" : "Inactive"}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="space-y-1">
-                        <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Email Delivery Type</label>
+                        <label className="text-xs font-bold text-[#1E1E1E]">Email Delivery Type</label>
                         <select
                           value={emailType}
                           onChange={(e) => setEmailType(e.target.value)}
-                          className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                         >
                           <option value="smtp">Standard SMTP Server</option>
                           <option value="sendgrid">SendGrid Cloud Delivery</option>
@@ -860,25 +972,25 @@ export default function SettingsPage() {
                         </select>
                       </div>
                       <div className="space-y-1 md:col-span-2">
-                        <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Sender Address (From)</label>
+                        <label className="text-xs font-bold text-[#1E1E1E]">Sender Address (From)</label>
                         <input
                           type="email"
                           placeholder="noreply@mybrand.com"
                           value={emailSender}
                           onChange={(e) => setEmailSender(e.target.value)}
-                          className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] placeholder:text-[#9AA0A6] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                         />
                       </div>
                     </div>
 
                     {emailType === "sendgrid" && (
                       <div className="space-y-1 animate-fade-in">
-                        <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">SendGrid API Key</label>
+                        <label className="text-xs font-bold text-[#1E1E1E]">SendGrid API Key</label>
                         <input
                           type="password"
                           value={sendgridApiKey}
                           onChange={(e) => setSendgridApiKey(e.target.value)}
-                          className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                         />
                       </div>
                     )}
@@ -886,41 +998,41 @@ export default function SettingsPage() {
                     {emailType === "smtp" && (
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-fade-in">
                         <div className="space-y-1">
-                          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">SMTP Host</label>
+                          <label className="text-xs font-bold text-[#1E1E1E]">SMTP Host</label>
                           <input
                             type="text"
                             placeholder="smtp.mailtrap.io"
                             value={smtpHost}
                             onChange={(e) => setSmtpHost(e.target.value)}
-                            className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus:outline-none"
+                            className="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] placeholder:text-[#9AA0A6] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                           />
                         </div>
                         <div className="space-y-1">
-                          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">SMTP Port</label>
+                          <label className="text-xs font-bold text-[#1E1E1E]">SMTP Port</label>
                           <input
                             type="text"
                             placeholder="587"
                             value={smtpPort}
                             onChange={(e) => setSmtpPort(e.target.value)}
-                            className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus:outline-none"
+                            className="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] placeholder:text-[#9AA0A6] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                           />
                         </div>
                         <div className="space-y-1">
-                          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">SMTP Username</label>
+                          <label className="text-xs font-bold text-[#1E1E1E]">SMTP Username</label>
                           <input
                             type="text"
                             value={smtpUsername}
                             onChange={(e) => setSmtpUsername(e.target.value)}
-                            className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus:outline-none"
+                            className="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                           />
                         </div>
                         <div className="space-y-1">
-                          <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">SMTP Password</label>
+                          <label className="text-xs font-bold text-[#1E1E1E]">SMTP Password</label>
                           <input
                             type="password"
                             value={smtpPassword}
                             onChange={(e) => setSmtpPassword(e.target.value)}
-                            className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus:outline-none"
+                            className="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                           />
                         </div>
                         <div className="md:col-span-2">
@@ -929,9 +1041,9 @@ export default function SettingsPage() {
                               type="checkbox"
                               checked={smtpUseTls}
                               onChange={(e) => setSmtpUseTls(e.target.checked)}
-                              className="accent-indigo-650"
+                              className="accent-[#345C32] h-4 w-4 rounded cursor-pointer"
                             />
-                            <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-350">Use SSL/TLS Connection</span>
+                            <span className="text-xs font-extrabold text-[#1E1E1E]">Use SSL/TLS Connection</span>
                           </label>
                         </div>
                       </div>
@@ -943,9 +1055,9 @@ export default function SettingsPage() {
                           type="checkbox"
                           checked={emailActive}
                           onChange={(e) => setEmailActive(e.target.checked)}
-                          className="accent-indigo-650"
+                          className="accent-[#345C32] h-4 w-4 rounded cursor-pointer"
                         />
-                        <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-350">Enable Email Delivery</span>
+                        <span className="text-xs font-extrabold text-[#1E1E1E]">Enable Email Delivery</span>
                       </label>
 
                       <div className="flex items-center gap-2">
@@ -962,7 +1074,7 @@ export default function SettingsPage() {
                             api_key: sendgridApiKey
                           })}
                           disabled={testingProvider === "email"}
-                          className="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-xs font-bold text-zinc-650 hover:bg-zinc-50 transition-colors"
+                          className="px-3.5 py-2 rounded-xl border border-[#E4E8E3] bg-white text-xs font-bold text-[#345C32] hover:bg-[#F7F9F7] transition-all cursor-pointer"
                         >
                           {testingProvider === "email" ? "Testing..." : "Test Connection"}
                         </button>
@@ -979,7 +1091,7 @@ export default function SettingsPage() {
                             api_key: sendgridApiKey
                           }, undefined, emailActive)}
                           disabled={savingProvider === "email"}
-                          className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-750 text-white text-xs font-bold transition-colors"
+                          className="px-4 py-2 rounded-xl bg-[#345C32] hover:bg-[#284926] text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
                         >
                           {savingProvider === "email" ? "Saving..." : "Save Settings"}
                         </button>
@@ -988,40 +1100,40 @@ export default function SettingsPage() {
                   </div>
 
                   {/* Google Integration */}
-                  <div className="p-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 space-y-4">
+                  <div className="p-6 rounded-2xl border border-[#E4E8E3] bg-[#F7F9F7] space-y-4 shadow-sm">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <Globe className="w-5 h-5 text-green-500" />
+                        <Globe className="w-5 h-5 text-[#345C32]" />
                         <div>
-                          <h4 className="text-sm font-bold text-zinc-900 dark:text-white">Google OAuth login</h4>
-                          <p className="text-xs text-zinc-500">Allow customers to register and authenticate via Google Account</p>
+                          <h4 className="text-sm font-extrabold text-[#1E1E1E]">Google OAuth login</h4>
+                          <p className="text-xs text-[#5F6368] font-semibold">Allow customers to register and authenticate via Google Account</p>
                         </div>
                       </div>
-                      <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${
-                        googleActive ? "bg-green-100 text-green-800 dark:bg-green-950/30 dark:text-green-400" : "bg-zinc-100 text-zinc-650 dark:bg-zinc-900 dark:text-zinc-505"
+                      <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full border ${
+                        googleActive ? "bg-[#EBFBF6] text-[#345C32] border-[#A7F0DD]" : "bg-zinc-100 text-[#5F6368] border-[#E4E8E3]"
                       }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${googleActive ? "bg-green-500" : "bg-zinc-400"}`}></span>
+                        <span className={`w-2 h-2 rounded-full ${googleActive ? "bg-[#345C32]" : "bg-zinc-400"}`}></span>
                         {googleActive ? "Active" : "Inactive"}
                       </span>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-1">
-                        <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Google Client ID</label>
+                        <label className="text-xs font-bold text-[#1E1E1E]">Google Client ID</label>
                         <input
                           type="text"
                           value={googleClientId}
                           onChange={(e) => setGoogleClientId(e.target.value)}
-                          className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Google Client Secret</label>
+                        <label className="text-xs font-bold text-[#1E1E1E]">Google Client Secret</label>
                         <input
                           type="password"
                           value={googleClientSecret}
                           onChange={(e) => setGoogleClientSecret(e.target.value)}
-                          className="w-full px-3 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus:outline-none"
+                          className="w-full px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
                         />
                       </div>
                     </div>
@@ -1032,9 +1144,9 @@ export default function SettingsPage() {
                           type="checkbox"
                           checked={googleActive}
                           onChange={(e) => setGoogleActive(e.target.checked)}
-                          className="accent-indigo-650"
+                          className="accent-[#345C32] h-4 w-4 rounded cursor-pointer"
                         />
-                        <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-350">Enable Google Login</span>
+                        <span className="text-xs font-extrabold text-[#1E1E1E]">Enable Google Login</span>
                       </label>
 
                       <div className="flex items-center gap-2">
@@ -1042,7 +1154,7 @@ export default function SettingsPage() {
                           type="button"
                           onClick={() => handleTestConnection("google", { client_id: googleClientId, client_secret: googleClientSecret })}
                           disabled={testingProvider === "google"}
-                          className="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-xs font-bold text-zinc-650 hover:bg-zinc-50 transition-colors"
+                          className="px-3.5 py-2 rounded-xl border border-[#E4E8E3] bg-white text-xs font-bold text-[#345C32] hover:bg-[#F7F9F7] transition-all cursor-pointer"
                         >
                           {testingProvider === "google" ? "Testing..." : "Test Connection"}
                         </button>
@@ -1050,7 +1162,7 @@ export default function SettingsPage() {
                           type="button"
                           onClick={() => handleUpdateIntegration("google", { client_id: googleClientId, client_secret: googleClientSecret }, undefined, googleActive)}
                           disabled={savingProvider === "google"}
-                          className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-750 text-white text-xs font-bold transition-colors"
+                          className="px-4 py-2 rounded-xl bg-[#345C32] hover:bg-[#284926] text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
                         >
                           {savingProvider === "google" ? "Saving..." : "Save Settings"}
                         </button>

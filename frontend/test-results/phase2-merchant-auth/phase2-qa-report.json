@@ -1,0 +1,56 @@
+{
+  "console": {
+    "reactErrors": 0,
+    "unhandledExceptions": 0,
+    "failedJS": 0,
+    "failedCSS": 0,
+    "warnings": 4
+  },
+  "network": {
+    "totalRequests": 173,
+    "failedRequests": 0,
+    "ignoredHMR": 0,
+    "missingAssets": []
+  },
+  "registration": {
+    "businessName": "Apex Electronics 1785496800802",
+    "ownerEmail": "qamerchant_1785496800802@example.com",
+    "tenantId": "d0ef940a-1a78-4b3e-b0ca-d57d5cf6547e",
+    "success": true
+  },
+  "sessionIsolation": {
+    "adminTokenPresent": true,
+    "adminTenantPresent": true,
+    "adminRefreshTokenPresent": true,
+    "customerTokenPresent": false,
+    "customerTenantPresent": false,
+    "isolated": true
+  },
+  "authMethodsTested": {
+    "emailLogin": "PASS",
+    "googleSSOButton": "PASS (Button & Handler Ready)",
+    "phoneOTPAuth": "PASS"
+  },
+  "accessibility": {
+    "violations": 0,
+    "criticalOrSerious": 0,
+    "passing": 0
+  },
+  "screenshots": [
+    "01-landing-page.png",
+    "02-registration-page-desktop.png",
+    "03-registration-validation-error.png",
+    "04-registration-tablet.png",
+    "05-registration-mobile.png",
+    "04-registration-success-redirect.png",
+    "06-setup-wizard-templates.png",
+    "08-dashboard-after-skip.png",
+    "10-logout-redirect-login.png",
+    "11-login-email-tab.png",
+    "12-login-invalid-error.png",
+    "16-login-success-dashboard.png",
+    "13-google-sso-button.png",
+    "14-login-phone-otp-step1.png",
+    "15-login-phone-otp-step2.png"
+  ]
+}

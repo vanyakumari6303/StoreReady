@@ -51,10 +51,15 @@ export default function StorefrontLayout({ children }: { children: React.ReactNo
     fetchStorefrontInfo()
       .then((info) => {
         setStoreInfo(info);
+        if (info.tenant_id) {
+          defaultStorageProvider.set("STOREREADY_CUSTOMER_TENANT_ID", info.tenant_id);
+        }
         // Inject colors dynamically
         if (typeof document !== "undefined") {
-          document.documentElement.style.setProperty("--sr-primary", info.theme_primary_color || "#4f46e5");
-          document.documentElement.style.setProperty("--sr-secondary", info.theme_secondary_color || "#06b6d4");
+          const effectivePrimary = (!info.theme_primary_color || info.theme_primary_color === "#4f46e5" || info.theme_primary_color === "#4F46E5") ? "#345C32" : info.theme_primary_color;
+          const effectiveSecondary = (!info.theme_secondary_color || info.theme_secondary_color === "#06b6d4" || info.theme_secondary_color === "#06B6D4") ? "#9CAC54" : info.theme_secondary_color;
+          document.documentElement.style.setProperty("--sr-primary", effectivePrimary);
+          document.documentElement.style.setProperty("--sr-secondary", effectiveSecondary);
         }
       })
       .catch(() => {
@@ -100,8 +105,8 @@ export default function StorefrontLayout({ children }: { children: React.ReactNo
   // NOTE: We intentionally do NOT block render on branding load.
   // The layout shows immediately with defaults; branding updates in background.
 
-
-  const primaryColor = storeInfo?.theme_primary_color || "#345C32";
+  const rawPrimary = storeInfo?.theme_primary_color;
+  const primaryColor = (!rawPrimary || rawPrimary === "#4f46e5" || rawPrimary === "#4F46E5") ? "#345C32" : rawPrimary;
 
   return (
     <div className="flex flex-col min-h-screen bg-zinc-50 text-zinc-900 font-sans">
@@ -130,7 +135,7 @@ export default function StorefrontLayout({ children }: { children: React.ReactNo
             {storeInfo?.logo_url ? (
               <img src={storeInfo.logo_url} alt={storeInfo.store_name} className="h-8 w-auto object-contain" />
             ) : (
-              <span className="font-extrabold text-xl tracking-tight text-primary">
+              <span className="font-extrabold text-xl tracking-tight text-[#345C32]">
                 {storeInfo?.store_name || "StoreReady"}
               </span>
             )}
@@ -143,7 +148,7 @@ export default function StorefrontLayout({ children }: { children: React.ReactNo
               placeholder="Search products..." 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-2 pl-4 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-650 transition-all"
+              className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-2 pl-4 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32] transition-all"
             />
             <button type="submit" className="absolute right-3 text-zinc-400 hover:text-zinc-600">
               <Search className="w-4 h-4" />
@@ -175,7 +180,7 @@ export default function StorefrontLayout({ children }: { children: React.ReactNo
                 </button>
               </div>
             ) : (
-              <Link href="/store/login" className="px-4 py-2 bg-primary hover:opacity-90 text-white font-semibold text-xs rounded-xl shadow-sm transition-all">
+              <Link href="/store/login" className="px-4 py-2 bg-[#345C32] hover:bg-[#284926] text-white font-bold text-xs rounded-xl shadow-sm transition-all cursor-pointer">
                 Login
               </Link>
             )}
@@ -227,7 +232,7 @@ export default function StorefrontLayout({ children }: { children: React.ReactNo
                 </button>
               </>
             ) : (
-              <Link href="/store/login" className="text-sm font-semibold text-indigo-650 py-2" onClick={() => setMobileMenuOpen(false)}>
+              <Link href="/store/login" className="text-sm font-semibold text-primary py-2" onClick={() => setMobileMenuOpen(false)}>
                 Login / Register
               </Link>
             )}

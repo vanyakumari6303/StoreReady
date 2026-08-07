@@ -346,12 +346,12 @@ export default function AnalyticsPage() {
   return (
     <div className="space-y-6">
       {/* Title Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-[#E4E8E3] pb-5">
         <div>
-          <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
+          <h2 className="text-2xl md:text-3xl font-black tracking-tight text-[#1E1E1E]">
             Analytics & Reports
           </h2>
-          <p className="text-xs font-semibold text-zinc-400">
+          <p className="text-xs font-semibold text-[#5F6368]">
             Advanced client-side business intelligence aggregates, snapshots, and forecasts.
           </p>
         </div>
@@ -360,22 +360,16 @@ export default function AnalyticsPage() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setCompactMode(!compactMode)}
-            className="p-2 rounded-xl border text-zinc-550 hover:bg-zinc-50 dark:hover:bg-zinc-850"
-            style={{ borderColor: "var(--sr-border)" }}
+            className="p-2 rounded-xl border border-[#E4E8E3] bg-white text-[#345C32] hover:bg-[#F7F9F7] shadow-sm transition-all cursor-pointer"
             title={compactMode ? "Expand Spacing" : "Compact Layout"}
           >
             {compactMode ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
           <button
             onClick={() => setIsConfiguringLayout(!isConfiguringLayout)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-850"
-            style={{
-              borderColor: "var(--sr-border)",
-              backgroundColor: isConfiguringLayout ? "var(--sr-primary)" : "transparent",
-              color: isConfiguringLayout ? "#2D3748" : undefined,
-            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E4E8E3] bg-white text-xs font-bold text-[#345C32] hover:bg-[#F7F9F7] shadow-sm transition-all cursor-pointer"
           >
-            <LayoutGrid className="w-4 h-4" />
+            <LayoutGrid className="w-4 h-4 text-[#345C32]" />
             Customize Layout
           </button>
         </div>

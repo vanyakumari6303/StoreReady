@@ -120,35 +120,35 @@ export default function NotificationsPage() {
                 notif.notification_type
               )}`}
             >
-              <div className="p-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200/40 dark:border-zinc-800 shadow-sm flex-shrink-0">
+              <div className="p-2.5 rounded-xl bg-white border border-[#E4E8E3] shadow-sm flex-shrink-0">
                 {getIcon(notif.status, notif.notification_type)}
               </div>
 
               <div className="flex-1 space-y-1.5 min-w-0">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                  <h3 className="font-bold text-zinc-900 dark:text-white flex items-center gap-2 min-w-0">
+                  <h3 className="font-extrabold text-[#1E1E1E] flex items-center gap-2 min-w-0">
                     <span className="truncate">
                       {notif.subject || notif.notification_type.replace(/_/g, " ").toUpperCase()}
                     </span>
                     <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold tracking-wider ${
                       notif.status.toLowerCase() === "sent"
-                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/20 dark:text-emerald-400"
+                        ? "bg-[#EBFBF6] text-[#345C32] border border-[#A7F0DD]"
                         : notif.status.toLowerCase() === "pending"
-                        ? "bg-amber-100 text-amber-800 dark:bg-amber-950/20 dark:text-amber-400"
-                        : "bg-rose-100 text-rose-800 dark:bg-rose-950/20 dark:text-rose-400"
+                        ? "bg-amber-50 text-amber-800 border border-amber-200"
+                        : "bg-rose-50 text-rose-800 border border-rose-200"
                     }`}>
                       {notif.status.toUpperCase()}
                     </span>
                   </h3>
-                  <span className="text-xs text-zinc-400 dark:text-zinc-500 font-medium flex-shrink-0">
+                  <span className="text-xs text-[#5F6368] font-semibold flex-shrink-0">
                     {new Date(notif.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} (
                     {new Date(notif.created_at).toLocaleDateString()})
                   </span>
                 </div>
-                <p className="text-sm text-zinc-650 dark:text-zinc-400 font-medium leading-relaxed">
+                <p className="text-sm text-[#5F6368] font-medium leading-relaxed">
                   {notif.message}
                 </p>
-                <div className="text-[10px] text-zinc-400 dark:text-zinc-500 font-semibold uppercase tracking-wider flex items-center gap-3 pt-1">
+                <div className="text-[10px] text-[#5F6368] font-semibold uppercase tracking-wider flex items-center gap-3 pt-1">
                   <span>Channel: {notif.channel}</span>
                   {notif.recipient && <span>Recipient: {notif.recipient}</span>}
                 </div>

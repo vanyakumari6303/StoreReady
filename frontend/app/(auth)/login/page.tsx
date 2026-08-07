@@ -77,7 +77,7 @@ function LoginContent() {
   return (
     <div
       className="min-h-screen flex flex-col justify-center items-center p-4 selection:bg-[#A7F0DD] selection:text-[#345C32]"
-      style={{ background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%)" }}
+      style={{ background: "linear-gradient(135deg, #182A17 0%, #345C32 50%, #182A17 100%)" }}
     >
       {/* Brand */}
       <div className="mb-8 text-center">
@@ -115,7 +115,7 @@ function LoginContent() {
         )}
 
         {error && (
-          <div className="p-4 rounded-2xl flex items-start gap-3 bg-rose-500/10 border border-rose-500/20" role="alert" aria-live="polite">
+          <div data-testid="login-error-alert" className="p-4 rounded-2xl flex items-start gap-3 bg-rose-500/10 border border-rose-500/20" role="alert" aria-live="polite">
             <AlertCircle className="w-5 h-5 mt-0.5 flex-shrink-0 text-rose-400" />
             <p className="text-xs font-semibold text-rose-200">{error}</p>
           </div>
@@ -125,6 +125,7 @@ function LoginContent() {
         <div className="grid grid-cols-2 gap-2 p-1.5 bg-white/5 border border-white/10 rounded-2xl">
           <button
             type="button"
+            data-testid="login-email-tab"
             onClick={() => setActiveTab("email")}
             className={`py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
               activeTab === "email"
@@ -138,6 +139,7 @@ function LoginContent() {
 
           <button
             type="button"
+            data-testid="login-phone-tab"
             onClick={() => setActiveTab("phone")}
             className={`py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
               activeTab === "phone"
@@ -162,6 +164,7 @@ function LoginContent() {
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
                   id="login-email"
+                  data-testid="login-email"
                   type="email"
                   required
                   autoComplete="email"
@@ -182,6 +185,7 @@ function LoginContent() {
                 <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input
                   id="login-password"
+                  data-testid="login-password"
                   type="password"
                   required
                   autoComplete="current-password"
@@ -235,6 +239,7 @@ function LoginContent() {
 
             <button
               id="merchant-login-btn"
+              data-testid="login-submit-btn"
               type="submit"
               disabled={loading}
               className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm transition-all duration-200 shadow-lg disabled:opacity-60 bg-[#345C32] hover:bg-[#284926] active:scale-[0.98] text-white mt-2"

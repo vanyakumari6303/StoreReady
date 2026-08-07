@@ -155,7 +155,9 @@ export default function ProductDetailsPage() {
     );
   }
 
-  const img = getProductImage(product.name, product.category);
+  const rawImg = product.image_url;
+  const isReliable = rawImg && !rawImg.includes("wikimedia.org") && !rawImg.includes("loremflickr.com");
+  const img = isReliable ? rawImg : getProductImage(product.name, product.category);
 
   return (
     <div className="space-y-12">
@@ -313,7 +315,7 @@ export default function ProductDetailsPage() {
                 value={reviewText}
                 onChange={(e) => setReviewText(e.target.value)}
                 placeholder="Share your experience with this item..."
-                className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
               />
             </div>
 

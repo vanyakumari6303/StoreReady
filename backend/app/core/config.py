@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "StoreReady"
     ENVIRONMENT: str = "development"
     TESTING: bool = False
+    # Base URL for the API (used to construct OAuth redirect URIs)
+    API_BASE_URL: str = "http://localhost:8000"
+
+    # Optional explicit Google redirect URI (overrides constructed one)
+    GOOGLE_REDIRECT_URI: str | None = None
 
     BACKEND_CORS_ORIGINS: Annotated[
         Union[List[str], str], BeforeValidator(parse_cors)

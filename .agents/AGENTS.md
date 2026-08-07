@@ -31,3 +31,14 @@ When working on the 10-Minute Store Launch Wizard and related catalog features, 
    - **LocalStorage Versioning**: All client-side storage keys must be declared and version-tagged inside `lib/storage-keys.ts` (e.g. following the `storeready_*_v1` pattern).
    - **Custom Hooks**: Put reusable interface/state helpers (localStorage tracking, search debouncing, sorting, pagination, toast handling) under `hooks/`.
 
+7. **Automatic Product Image Resolution**:
+   - Products listed or updated without an uploaded image must automatically trigger online image search (`search_product_image` / `getProductImage`) based on product name, category, and description.
+   - Server startup must auto-remedy any existing database products that have missing or null `image_url` values.
+
+8. **PWA & Development Server Protection**:
+   - Service Worker registration (`sw.js`) must automatically unregister and bypass fetch interception in development mode on `localhost` or `127.0.0.1`.
+   - `/sw.js` headers in `next.config.ts` must set `no-cache, no-store, must-revalidate` to prevent legacy dev cache loops.
+9. **Next.js API Proxy Rewrites & Trailing Slash Protection**:
+   - In the browser client, all API endpoints must resolve to relative paths (e.g. `/api/v1/*`) to utilize Next.js proxy rewrites, avoiding browser CORS policy violations and Windows loopback issues (`localhost:8000` vs `127.0.0.1:8000`).
+   - The rewrite rules in `next.config.ts` must explicitly declare separate rules for trailing-slash path matching (`/api/v1/:path*/` to `http://127.0.0.1:8000/api/v1/:path*/`) and non-trailing-slash path matching (`/api/v1/:path*` to `http://127.0.0.1:8000/api/v1/:path*`) to preserve slashes.
+   - Always set `skipTrailingSlashRedirect: true` in `next.config.ts` to prevent client-side redirects from stripping custom headers (such as `Authorization` or `X-Tenant-ID`) during proxy routing.

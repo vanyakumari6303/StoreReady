@@ -21,8 +21,32 @@ def test_normalize_phone_invalid():
     with pytest.raises(ValueError):
         normalize_phone("123")
 
+async def _register_test_owner(db_session, phone: str = "+919876543210") -> User:
+    res = await db_session.execute(select(Tenant))
+    tenant = res.scalars().first()
+    if not tenant:
+        tenant = Tenant(name="Test Tenant", slug="test-tenant", is_active=True)
+        db_session.add(tenant)
+        await db_session.commit()
+        await db_session.refresh(tenant)
+
+    user = User(
+        tenant_id=tenant.id,
+        email=f"phone_{phone.replace('+', '')}@phone.storeready.internal",
+        phone=phone,
+        full_name="Test Owner",
+        hashed_password="hashed_password",
+        role="owner",
+        is_active=True
+    )
+    db_session.add(user)
+    await db_session.commit()
+    await db_session.refresh(user)
+    return user
+
 @pytest.mark.asyncio
-async def test_send_otp_success(client: AsyncClient):
+async def test_send_otp_success(client: AsyncClient, db_session):
+    await _register_test_owner(db_session, "+919876543210")
     with patch("app.services.sms_service.TwilioSmsProvider.send_verification") as mock_send:
         mock_send.return_value = None
         response = await client.post(
@@ -33,7 +57,8 @@ async def test_send_otp_success(client: AsyncClient):
         assert response.json()["success"] is True
 
 @pytest.mark.asyncio
-async def test_verify_otp_success_and_jwt_issuance(client: AsyncClient):
+async def test_verify_otp_success_and_jwt_issuance(client: AsyncClient, db_session):
+    await _register_test_owner(db_session, "+919876543210")
     with patch("app.services.sms_service.TwilioSmsProvider.verify_code") as mock_verify:
         mock_verify.return_value = True
         response = await client.post(
@@ -83,7 +108,8 @@ async def test_customer_send_and_verify_otp_success(client: AsyncClient, db_sess
         assert data["user"]["role"] == "customer"
 
 @pytest.mark.asyncio
-async def test_verify_otp_wrong_otp(client: AsyncClient):
+async def test_verify_otp_wrong_otp(client: AsyncClient, db_session):
+    await _register_test_owner(db_session, "+919876543210")
     with patch("app.services.sms_service.TwilioSmsProvider.verify_code") as mock_verify:
         mock_verify.return_value = False
         response = await client.post(
@@ -94,7 +120,8 @@ async def test_verify_otp_wrong_otp(client: AsyncClient):
         assert "Invalid or expired" in response.json()["detail"]
 
 @pytest.mark.asyncio
-async def test_verify_otp_expired_otp(client: AsyncClient):
+async def test_verify_otp_expired_otp(client: AsyncClient, db_session):
+    await _register_test_owner(db_session, "+919876543210")
     with patch("app.services.sms_service.TwilioSmsProvider.verify_code") as mock_verify:
         # Simulate Twilio Verify raising exception for expired token
         mock_verify.side_effect = Exception("Verification code expired")
@@ -131,20 +158,19 @@ async def test_verify_otp_cross_tenant_isolation(client: AsyncClient, db_session
     with patch("app.services.sms_service.TwilioSmsProvider.verify_code") as mock_verify:
         mock_verify.return_value = True
         
-        # When attempting sign in at Tenant B, it should create a NEW isolated user for Tenant B
-        # because the user cannot cross-authenticate from Tenant A into Tenant B.
+        # When attempting sign in at Tenant B, it should return 404
+        # because the user is not registered under Tenant B and merchant auto-signup is disabled.
         response = await client.post(
             "/api/v1/auth/verify-otp",
             json={"phone": "+919999999999", "otp": "123456"},
             headers={"X-Tenant-ID": str(tenant_b.id)}
         )
-        assert response.status_code == 200
-        data = response.json()
-        assert data["user"]["tenant_id"] == str(tenant_b.id)
-        assert data["user"]["id"] != str(user_a.id)
+        assert response.status_code == 404
+        assert "Please create an account" in response.json()["detail"]
 
 @pytest.mark.asyncio
-async def test_rate_limiting_sends(client: AsyncClient):
+async def test_rate_limiting_sends(client: AsyncClient, db_session):
+    await _register_test_owner(db_session, "+919876543210")
     with patch("app.services.otp_rate_limiter.check_send_otp_rate_limit") as mock_limit:
         from fastapi import HTTPException
         mock_limit.side_effect = HTTPException(status_code=429, detail="Rate limit exceeded.")

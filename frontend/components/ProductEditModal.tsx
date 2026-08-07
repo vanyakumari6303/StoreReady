@@ -4,7 +4,8 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { X, Save, AlertCircle, Upload, Link, ImageIcon, CheckCircle2 } from "lucide-react";
 import { updateProduct } from "@/lib/api/inventory";
 import { Product } from "@/types/api";
-import { getProductImage, saveProductImage, removeProductImage } from "@/lib/utils/product-images";
+import { saveProductImage, removeProductImage } from "@/lib/utils/product-images";
+import { getProductImage } from "@/lib/catalog/product-images";
 
 interface ProductEditModalProps {
   product: Product | null;
@@ -124,20 +125,23 @@ export default function ProductEditModal({
 
     setLoading(true);
     try {
+      let resolvedImage = imageTab === "url" ? imageUrl.trim() : imagePreview;
+      if (!resolvedImage) {
+        resolvedImage = getProductImage(name.trim(), category.trim() || null);
+      }
+
       await updateProduct(product.id, {
         name: name.trim(),
         description: description.trim() || null,
         price: priceNum,
         stock_quantity: stockNum,
         category: category.trim() || null,
+        image_url: resolvedImage,
       });
 
-      // Persist custom image
-      const resolvedImage = imageTab === "url" ? imageUrl.trim() : imagePreview;
+      // Persist image
       if (resolvedImage) {
         saveProductImage(product.id, resolvedImage);
-      } else {
-        removeProductImage(product.id);
       }
 
       onSuccess("Product updated successfully!");

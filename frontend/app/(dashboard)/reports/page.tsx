@@ -86,18 +86,18 @@ export default function ReportsOverviewPage() {
       <ExecutiveDashboard data={snapshot.data as any} />
 
       {/* Sub Channels */}
-      <div className="pt-4 border-t border-zinc-150">
-        <h4 className="text-xs font-black text-zinc-400 uppercase tracking-wider mb-4">Detailed Analytical Sub-Reports</h4>
+      <div className="pt-4 border-t border-[#E4E8E3]">
+        <h4 className="text-xs font-black text-[#5F6368] uppercase tracking-wider mb-4">Detailed Analytical Sub-Reports</h4>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {reportChannels.map((c) => (
             <Link
               key={c.title}
               href={c.href}
-              className="p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-indigo-300 hover:shadow-lg transition-all"
+              className="p-5 rounded-2xl border border-[#E4E8E3] bg-white hover:border-[#345C32] hover:shadow-md transition-all group"
             >
               <div className="text-2xl mb-2">{c.icon}</div>
-              <h5 className="text-xs font-bold text-zinc-900 dark:text-zinc-50">{c.title}</h5>
-              <p className="text-[10px] text-zinc-400 mt-1">{c.desc}</p>
+              <h5 className="text-xs font-extrabold text-[#1E1E1E] group-hover:text-[#345C32] transition-colors">{c.title}</h5>
+              <p className="text-[10px] text-[#5F6368] font-semibold mt-1 leading-relaxed">{c.desc}</p>
             </Link>
           ))}
         </div>

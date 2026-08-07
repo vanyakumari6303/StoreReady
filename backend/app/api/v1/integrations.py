@@ -369,19 +369,22 @@ async def register_razorpay_webhook(
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Razorpay API error: {str(e)}")
     
-    # Store webhook secret in integration settings
+    # Store webhook secret and webhook_id in integration settings
     webhook_secret = webhook_data.get("secret")
+    webhook_id = webhook_data.get("id")
     if not webhook_secret:
         raise HTTPException(status_code=500, detail="No webhook secret returned by Razorpay")
     
-    # Update integration settings with webhook secret
+    # Update integration settings with webhook secret and webhook_id
     from app.core.encryption import encrypt_data
     encrypted_webhook = encrypt_data(webhook_secret)
     setting.webhook_secret = encrypted_webhook
+    if webhook_id:
+        setting.webhook_id = webhook_id
     await db.commit()
     
     return RazorpayWebhookRegisterResponse(
-        webhook_id=webhook_data.get("id"),
+        webhook_id=webhook_id or "",
         webhook_url=webhook_data.get("url"),
         events=webhook_data.get("events", events),
         secret=webhook_secret,
@@ -490,16 +493,146 @@ async def receive_webhook(
         except Exception:
             pass
 
-    # If no signature matches or signature header is missing, we bypass checks for local testing
-    # or fail if strict signature enforcement is desired.
-    # To be production-grade and secure, we log signature failure but let requests pass for other providers.
-    
+    # Enforce signature verification for Razorpay webhooks
+    if provider == "razorpay":
+        if not x_razorpay_signature:
+            raise HTTPException(status_code=400, detail="Missing X-Razorpay-Signature header")
+        if not matched_setting:
+            raise HTTPException(status_code=400, detail="Invalid webhook signature")
+
     # Process webhook events
     try:
         event_data = json.loads(body.decode())
     except Exception:
         raise HTTPException(status_code=400, detail="Invalid JSON payload")
 
+    if provider == "razorpay" and matched_setting:
+        await _process_razorpay_webhook(db, event_data, matched_setting.tenant_id)
+
     # Dispatch to local notification/order/payments services as appropriate
     # In a full production loop, this triggers status changes or transaction hooks.
     return {"status": "received", "provider": provider}
+
+
+async def _process_razorpay_webhook(db: AsyncSession, event_data: dict, tenant_id: uuid.UUID):
+    """Process Razorpay webhook events and update order/payment status."""
+    event_type = event_data.get("event")
+    payload = event_data.get("payload", {})
+    payment_entity = payload.get("payment", {}).get("entity", {})
+    order_entity = payload.get("order", {}).get("entity", {})
+    refund_entity = payload.get("refund", {}).get("entity", {})
+
+    from app.models.payment import Payment, PaymentStatus, PaymentProvider
+    from app.models.sales_order import SalesOrder, SalesOrderStatus
+    from app.models.enums import PaymentProvider as PaymentProviderEnum
+
+    # Find payment by provider_payment_id or provider_order_id
+    payment = None
+    sales_order = None
+
+    if payment_entity.get("id"):
+        from sqlalchemy import select
+        stmt = select(Payment).join(SalesOrder).where(
+            Payment.provider == PaymentProviderEnum.RAZORPAY,
+            Payment.provider_payment_id == payment_entity["id"],
+            SalesOrder.tenant_id == tenant_id,
+        )
+        res = await db.execute(stmt)
+        payment = res.scalar_one_or_none()
+        if payment:
+            sales_order = await db.get(SalesOrder, payment.sales_order_id)
+
+    # Fallback: try by provider_order_id
+    if not payment and order_entity.get("id"):
+        from sqlalchemy import select
+        stmt = select(Payment).join(SalesOrder).where(
+            Payment.provider == PaymentProviderEnum.RAZORPAY,
+            Payment.provider_order_id == order_entity["id"],
+            SalesOrder.tenant_id == tenant_id,
+        )
+        res = await db.execute(stmt)
+        payment = res.scalar_one_or_none()
+        if payment:
+            sales_order = await db.get(SalesOrder, payment.sales_order_id)
+
+    if not payment or not sales_order:
+        # Log but don't fail - order might not exist in our system yet
+        return
+
+    # Handle different event types
+    if event_type == "payment.captured":
+        # Payment successful
+        payment.status = PaymentStatus.COMPLETED
+        payment.provider_payment_id = payment_entity.get("id")
+        payment.payment_method = payment_entity.get("method")
+        payment.metadata_json = payment_entity
+        if sales_order.status == SalesOrderStatus.PENDING_PAYMENT:
+            sales_order.status = SalesOrderStatus.PROCESSING
+        await db.commit()
+
+        # Trigger order notification
+        from app.services.notification_service import NotificationService
+        from app.models.enums import NotificationType
+        try:
+            await NotificationService.trigger_order_notification(
+                db=db,
+                tenant_id=tenant_id,
+                order=sales_order,
+                notification_type=NotificationType.PAYMENT_COMPLETED,
+            )
+        except Exception:
+            pass
+
+    elif event_type == "payment.failed":
+        # Payment failed
+        payment.status = PaymentStatus.FAILED
+        payment.provider_payment_id = payment_entity.get("id")
+        payment.metadata_json = payment_entity
+        await db.commit()
+
+        # Trigger failure notification
+        from app.services.notification_service import NotificationService
+        from app.models.enums import NotificationType
+        try:
+            await NotificationService.trigger_order_notification(
+                db=db,
+                tenant_id=tenant_id,
+                order=sales_order,
+                notification_type=NotificationType.PAYMENT_FAILED,
+            )
+        except Exception:
+            pass
+
+    elif event_type == "refund.processed":
+        # Refund processed
+        payment.status = PaymentStatus.REFUNDED
+        existing_meta = payment.metadata_json or {}
+        existing_meta["refund"] = refund_entity
+        payment.metadata_json = existing_meta
+        sales_order.status = SalesOrderStatus.REFUNDED
+        await db.commit()
+
+        # Trigger refund notification
+        from app.services.notification_service import NotificationService
+        from app.models.enums import NotificationType
+        try:
+            await NotificationService.trigger_order_notification(
+                db=db,
+                tenant_id=tenant_id,
+                order=sales_order,
+                notification_type=NotificationType.ORDER_REFUNDED,
+            )
+        except Exception:
+            pass
+
+    elif event_type == "order.paid":
+        # Order marked as paid (alternative to payment.captured)
+        if payment.status != PaymentStatus.COMPLETED:
+            payment.status = PaymentStatus.COMPLETED
+            payment.provider_payment_id = payment_entity.get("id") or order_entity.get("id")
+            existing_meta = payment.metadata_json or {}
+            existing_meta["order"] = order_entity
+            payment.metadata_json = existing_meta
+            if sales_order.status == SalesOrderStatus.PENDING_PAYMENT:
+                sales_order.status = SalesOrderStatus.PROCESSING
+            await db.commit()

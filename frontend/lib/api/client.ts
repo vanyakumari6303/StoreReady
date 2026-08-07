@@ -1,4 +1,5 @@
 import axios from "axios";
+import { StorefrontAddressOut } from "@/types/api";
 import {
   getStoredAdminToken,
   getStoredAdminTenantId,
@@ -14,19 +15,23 @@ import {
 } from "@/lib/auth/auth";
 
 // Read API URL from environment variables or default to standard backend port
-let API_URL = "http://127.0.0.1:8000/api/v1";
+// In the browser, use a relative path so all requests go through the Next.js
+// proxy rewrite (/api/v1/* → http://localhost:8000/api/v1/*).
+// This avoids CORS entirely since the browser sees requests as same-origin.
+let API_URL = "/api/v1"; // default for browser (same-origin via Next.js proxy)
 if (typeof window !== "undefined") {
   const savedUrl = localStorage.getItem(AUTH_API_URL_KEY);
   if (savedUrl) {
-    if (savedUrl === "http://localhost:8000/api/v1") {
-      localStorage.setItem(AUTH_API_URL_KEY, "http://127.0.0.1:8000/api/v1");
-      API_URL = "http://127.0.0.1:8000/api/v1";
+    if (savedUrl.includes("localhost:8000") || savedUrl.includes("127.0.0.1:8000")) {
+      API_URL = "/api/v1";
     } else {
       API_URL = savedUrl;
     }
   }
-} else if (process.env.NEXT_PUBLIC_API_URL) {
-  API_URL = process.env.NEXT_PUBLIC_API_URL;
+  // else keep the relative path default
+} else {
+  // Server-side rendering: use absolute URL (no CORS on server-to-server)
+  API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api/v1";
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -67,12 +72,12 @@ let adminRefreshPromise: Promise<any> | null = null;
 adminApi.interceptors.response.use(
   (response) => response,
   async (error) => {
-    if (error.response?.status === 401 && typeof window !== "undefined") {
+    if ((error.response?.status === 401 || error.response?.status === 403) && typeof window !== "undefined") {
       const tenantId = getStoredAdminTenantId();
       const refreshToken = getStoredAdminRefreshToken();
       const originalRequest = error.config;
 
-      if (!refreshToken || !tenantId || !originalRequest || originalRequest.__isRetry) {
+      if (error.response?.status === 403 || !refreshToken || !tenantId || !originalRequest || originalRequest.__isRetry) {
         clearAdminSession();
         if (window.location.pathname !== "/login" && window.location.pathname !== "/register") {
           window.location.href = "/login?expired=true";
@@ -154,12 +159,12 @@ let customerRefreshPromise: Promise<any> | null = null;
 storefrontApi.interceptors.response.use(
   (response) => response,
   async (error) => {
-    if (error.response?.status === 401 && typeof window !== "undefined") {
+    if ((error.response?.status === 401 || error.response?.status === 403) && typeof window !== "undefined") {
       const tenantId = getStoredCustomerTenantId() || getStoredAdminTenantId();
       const refreshToken = getStoredCustomerRefreshToken();
       const originalRequest = error.config;
 
-      if (!refreshToken || !tenantId || !originalRequest || originalRequest.__isRetry) {
+      if (error.response?.status === 403 || !refreshToken || !tenantId || !originalRequest || originalRequest.__isRetry) {
         clearCustomerSession();
         // Redirect to customer login
         if (window.location.pathname !== "/store/login" && window.location.pathname !== "/store/register") {

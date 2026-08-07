@@ -192,6 +192,7 @@ export interface Supplier {
 }
 
 export interface StorefrontInfo {
+  tenant_id: string;
   store_name: string;
   store_slug: string;
   logo_url?: string | null;

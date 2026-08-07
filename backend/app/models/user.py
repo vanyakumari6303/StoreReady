@@ -47,7 +47,7 @@ class User(BaseModel):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     # OAuth fields
-    google_id: Mapped[str | None] = mapped_column(String(255), nullable=True, unique=True)
+    google_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     avatar_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
     auth_provider: Mapped[str] = mapped_column(String(32), nullable=False, default="LOCAL")
     email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
@@ -55,6 +55,7 @@ class User(BaseModel):
 
     __table_args__ = (
         UniqueConstraint('tenant_id', 'email'),
+        UniqueConstraint('tenant_id', 'google_id', name='uq_users_tenant_google_id'),
     )
 
     # Relationships

@@ -46,29 +46,29 @@ export default function StorefrontRegisterPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto my-12 bg-white border border-zinc-200/80 p-8 sm:p-10 rounded-3xl shadow-sm space-y-6">
+    <div className="max-w-md mx-auto my-12 bg-white border border-[#E4E8E3] p-8 sm:p-10 rounded-3xl shadow-sm space-y-6">
       {/* Header */}
       <div className="text-center space-y-3">
-        <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto shadow-inner">
+        <div className="w-12 h-12 bg-[#EBFBF6] text-[#345C32] rounded-2xl flex items-center justify-center mx-auto shadow-sm border border-[#A7F0DD]">
           <ShoppingBag className="w-6 h-6" />
         </div>
         <div>
-          <h1 className="text-2xl font-black text-zinc-900 tracking-tight">Create Customer Account</h1>
-          <p className="text-sm text-zinc-500 font-medium mt-1">
+          <h1 className="text-2xl font-extrabold text-[#1E1E1E] tracking-tight">Create Customer Account</h1>
+          <p className="text-sm text-[#5F6368] font-normal mt-1">
             Register to track orders, save wishlists, and manage your shipping address
           </p>
         </div>
       </div>
 
       {error && (
-        <div className="p-4 bg-rose-50 border border-rose-200/60 text-rose-700 text-xs font-semibold rounded-2xl text-center leading-relaxed">
+        <div className="p-4 bg-[#FDF2F2] border border-[#E5484D]/30 text-[#E5484D] text-xs font-semibold rounded-2xl text-center leading-relaxed">
           {error}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1.5">
-          <label className="text-xs text-zinc-500 font-black uppercase tracking-wider block">Full Name</label>
+          <label className="text-xs text-[#5F6368] font-bold uppercase tracking-wider block">Full Name</label>
           <div className="relative">
             <input 
               type="text" 
@@ -76,14 +76,14 @@ export default function StorefrontRegisterPage() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="John Doe"
-              className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-2.5 pl-10 pr-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
+              className="w-full bg-[#F7F9F7] border border-[#E4E8E3] rounded-xl py-2.5 pl-10 pr-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32] transition-all"
             />
             <User className="absolute left-3.5 top-3.5 w-4 h-4 text-zinc-400" />
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs text-zinc-500 font-black uppercase tracking-wider block">Email Address</label>
+          <label className="text-xs text-[#5F6368] font-bold uppercase tracking-wider block">Email Address</label>
           <div className="relative">
             <input 
               type="email" 
@@ -91,14 +91,14 @@ export default function StorefrontRegisterPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="john@example.com"
-              className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-2.5 pl-10 pr-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
+              className="w-full bg-[#F7F9F7] border border-[#E4E8E3] rounded-xl py-2.5 pl-10 pr-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32] transition-all"
             />
             <Mail className="absolute left-3.5 top-3.5 w-4 h-4 text-zinc-400" />
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs text-zinc-500 font-black uppercase tracking-wider block">Password</label>
+          <label className="text-xs text-[#5F6368] font-bold uppercase tracking-wider block">Password</label>
           <div className="relative">
             <input 
               type="password" 
@@ -106,7 +106,7 @@ export default function StorefrontRegisterPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Min 6 characters"
-              className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-2.5 pl-10 pr-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all"
+              className="w-full bg-[#F7F9F7] border border-[#E4E8E3] rounded-xl py-2.5 pl-10 pr-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32] transition-all"
             />
             <Key className="absolute left-3.5 top-3.5 w-4 h-4 text-zinc-400" />
           </div>
@@ -115,7 +115,7 @@ export default function StorefrontRegisterPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold rounded-xl text-sm shadow-md transition-all disabled:opacity-60"
+          className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#345C32] hover:bg-[#284926] active:scale-[0.99] text-white font-bold rounded-xl text-sm shadow-md transition-all disabled:opacity-60 cursor-pointer"
         >
           {loading ? <LoadingSpinner size="sm" /> : (
             <>
@@ -126,10 +126,10 @@ export default function StorefrontRegisterPage() {
       </form>
 
       {/* Customer Footer */}
-      <div className="text-center pt-3 border-t border-zinc-100 text-xs font-semibold text-zinc-500 space-y-1">
+      <div className="text-center pt-3 border-t border-[#E4E8E3] text-xs font-semibold text-[#5F6368] space-y-1">
         <p>
           Already registered?{" "}
-          <Link href="/store/login" className="text-indigo-600 hover:underline font-bold">
+          <Link href="/store/login" className="text-[#345C32] hover:underline font-bold">
             Customer Sign In →
           </Link>
         </p>

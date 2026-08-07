@@ -149,35 +149,35 @@ export default function ProcurementDashboardPage() {
           <Link
             key={card.title}
             href={card.href}
-            className="group p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-indigo-300 dark:hover:border-indigo-700 hover:shadow-lg hover:shadow-indigo-500/5 transition-all duration-200"
+            className="group p-5 rounded-2xl border border-[#E4E8E3] bg-white hover:border-[#345C32] hover:shadow-md transition-all duration-200"
           >
             <div className="flex items-start justify-between mb-3">
               <span className="text-2xl">{card.icon}</span>
               {card.count !== null && (
-                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500">
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#EBFBF6] text-[#345C32] border border-[#A7F0DD]">
                   {card.count}
                 </span>
               )}
             </div>
-            <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-50 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+            <h3 className="text-sm font-extrabold text-[#1E1E1E] group-hover:text-[#345C32] transition-colors">
               {card.title}
             </h3>
-            <p className="text-xs text-zinc-400 mt-1">{card.description}</p>
+            <p className="text-xs text-[#5F6368] font-semibold mt-1 leading-relaxed">{card.description}</p>
           </Link>
         ))}
       </div>
 
       {/* Recent POs */}
       {purchaseOrders.length > 0 && (
-        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
-          <div className="px-5 py-4 border-b border-zinc-100 dark:border-zinc-800">
-            <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-50">Recent Purchase Orders</h3>
+        <div className="rounded-2xl border border-[#E4E8E3] bg-white overflow-hidden shadow-sm">
+          <div className="px-5 py-4 border-b border-[#E4E8E3] bg-[#F7F9F7]">
+            <h3 className="text-sm font-extrabold text-[#1E1E1E]">Recent Purchase Orders</h3>
           </div>
-          <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+          <div className="divide-y divide-[#E4E8E3]">
             {purchaseOrders.slice(0, 5).map((po) => (
               <div key={po.id} className="px-5 py-3 flex items-center justify-between">
                 <div>
-                  <span className="font-mono text-sm font-semibold text-indigo-600 dark:text-indigo-400">{po.poNumber}</span>
+                  <span className="font-mono text-sm font-bold text-[#345C32]">{po.poNumber}</span>
                   <span className="text-xs text-zinc-400 ml-2">{po.supplierName}</span>
                 </div>
                 <div className="flex items-center gap-3">

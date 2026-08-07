@@ -156,7 +156,7 @@ function ProductsCatalogContent() {
           <select 
             value={sortBy} 
             onChange={(e) => setSortBy(e.target.value)}
-            className="bg-white border border-zinc-200 rounded-xl py-2 px-4 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="bg-white border border-zinc-200 rounded-xl py-2 px-4 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
           >
             <option value="created_at_desc">Newest Arrivals</option>
             <option value="price_asc">Price: Low to High</option>
@@ -261,7 +261,9 @@ function ProductsCatalogContent() {
             /* Grid Layout */
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
               {products.map((prod) => {
-                const img = getProductImage(prod.name, prod.category);
+                const rawImg = prod.image_url;
+                const isReliable = rawImg && !rawImg.includes("wikimedia.org") && !rawImg.includes("loremflickr.com");
+                const img = isReliable ? rawImg : getProductImage(prod.name, prod.category);
                 return (
                   <div key={prod.id} className="group bg-white border border-zinc-200 rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
                     <Link href={`/store/products/${prod.name.toLowerCase().replace(/ /g, "-")}-${prod.id}`} className="block relative h-48 w-full bg-zinc-50 overflow-hidden">
@@ -313,7 +315,9 @@ function ProductsCatalogContent() {
             /* List Layout */
             <div className="space-y-4">
               {products.map((prod) => {
-                const img = getProductImage(prod.name, prod.category);
+                const rawImg = prod.image_url;
+                const isReliable = rawImg && !rawImg.includes("wikimedia.org") && !rawImg.includes("loremflickr.com");
+                const img = isReliable ? rawImg : getProductImage(prod.name, prod.category);
                 return (
                   <div key={prod.id} className="group bg-white border border-zinc-200 rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-all p-4 flex gap-6 items-center">
                     <Link href={`/store/products/${prod.name.toLowerCase().replace(/ /g, "-")}-${prod.id}`} className="block relative h-32 w-32 bg-zinc-50 rounded-2xl overflow-hidden flex-shrink-0">

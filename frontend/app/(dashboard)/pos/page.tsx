@@ -81,12 +81,12 @@ export default function PosOverviewPage() {
       />
 
       {/* Terminal Actions */}
-      <div className="p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex items-center justify-between">
+      <div className="p-5 rounded-2xl border border-[#E4E8E3] bg-white flex items-center justify-between shadow-sm">
         <div>
-          <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-50">
+          <h3 className="text-sm font-extrabold text-[#1E1E1E]">
             {session ? `Active Session: ${session.id.substring(0, 8)}` : "Register Closed"}
           </h3>
-          <p className="text-xs text-zinc-400 mt-1">
+          <p className="text-xs text-[#5F6368] font-semibold mt-1">
             {session ? `Opened at ${new Date(session.openedAt).toLocaleString()}` : "Open cashier session float to start checkout billing."}
           </p>
         </div>
@@ -95,13 +95,13 @@ export default function PosOverviewPage() {
             <div className="flex gap-2">
               <Link
                 href="/pos/checkout"
-                className="px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-xs font-semibold hover:bg-indigo-750"
+                className="px-4 py-2.5 bg-[#345C32] hover:bg-[#284926] text-white rounded-xl text-xs font-bold shadow-sm transition-all cursor-pointer"
               >
                 Launch Terminal Checkout
               </Link>
               <button
                 onClick={handleCloseSession}
-                className="px-4 py-2.5 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-650 dark:text-zinc-300 rounded-xl text-xs font-semibold"
+                className="px-4 py-2.5 bg-[#F7F9F7] border border-[#E4E8E3] hover:bg-zinc-100 text-[#1E1E1E] rounded-xl text-xs font-bold transition-all cursor-pointer"
               >
                 Close Shift Register
               </button>
@@ -109,7 +109,7 @@ export default function PosOverviewPage() {
           ) : (
             <button
               onClick={handleOpenSession}
-              className="px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-xs font-semibold hover:bg-indigo-700"
+              className="px-4 py-2.5 bg-[#345C32] hover:bg-[#284926] text-white rounded-xl text-xs font-bold shadow-sm transition-all cursor-pointer"
             >
               Open Shift Cash Float (₹2,000)
             </button>

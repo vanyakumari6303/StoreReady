@@ -26,6 +26,7 @@ class IntegrationSettings(TenantBaseModel):
     provider: Mapped[str] = mapped_column(String(50), nullable=False)
     encrypted_credentials: Mapped[str] = mapped_column(Text, nullable=False)
     webhook_secret: Mapped[str | None] = mapped_column(Text, nullable=True)
+    webhook_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     tenant: Mapped[Tenant] = relationship("Tenant", back_populates="integration_settings")

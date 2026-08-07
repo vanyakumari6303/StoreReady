@@ -9,7 +9,7 @@ export interface AuthContextType {
   tenantId: string | null;
   login: (email: string, password: string, tenantId: string) => Promise<void>;
   loginWithGoogle: (credential: string) => Promise<void>;
-  loginWithPhone: (phone: string, otp: string) => Promise<void>;
+  loginWithPhone: (phone: string, otp: string, tenantId?: string) => Promise<void>;
   register: (fullName: string, email: string, password: string, tenantId: string) => Promise<void>;
   logout: () => void;
   refresh: () => Promise<void>;

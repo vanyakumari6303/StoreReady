@@ -180,7 +180,7 @@ export default function VoiceAssistant() {
       {/* Floating Microphone Trigger Icon */}
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 z-40 p-4 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xl hover:scale-110 transition-all flex items-center justify-center border border-indigo-500/25 animate-pulse"
+        className="fixed bottom-6 right-6 z-40 p-4 rounded-full bg-[#345C32] hover:bg-[#284926] text-white shadow-2xl hover:scale-110 transition-all flex items-center justify-center border border-[#A7F0DD]/30"
         aria-label="Open Voice Assistant"
       >
         <Mic className="w-6 h-6" />

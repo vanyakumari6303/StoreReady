@@ -74,11 +74,11 @@ export default function CrmOverviewPage() {
           <Link
             key={page.title}
             href={page.href}
-            className="p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-indigo-300 dark:hover:border-indigo-700 hover:shadow-lg transition-all"
+            className="p-5 rounded-2xl border border-[#E4E8E3] bg-white hover:border-[#345C32] hover:shadow-md transition-all group"
           >
             <div className="text-2xl mb-2">{page.icon}</div>
-            <h4 className="text-sm font-bold text-zinc-900 dark:text-zinc-50">{page.title}</h4>
-            <p className="text-xs text-zinc-400 mt-1">{page.desc}</p>
+            <h4 className="text-sm font-extrabold text-[#1E1E1E] group-hover:text-[#345C32] transition-colors">{page.title}</h4>
+            <p className="text-xs text-[#5F6368] font-semibold mt-1 leading-relaxed">{page.desc}</p>
           </Link>
         ))}
       </div>

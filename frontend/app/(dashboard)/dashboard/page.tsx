@@ -21,6 +21,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import { useDashboard } from "@/hooks/useAnalyticsQueries";
 import { formatCurrency } from "@/lib/utils/currency";
 import { getCategoryImage } from "@/lib/store-templates/category-images";
+import { getProductImage } from "@/lib/catalog/product-images";
 
 export default function DashboardPage() {
   const { data, isLoading, error, refetch } = useDashboard();
@@ -178,21 +179,17 @@ export default function DashboardPage() {
       {/* Launch Store Wizard Alert Card */}
       {kpis.total_products === 0 && (
         <div 
-          className="p-6 rounded-3xl border flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-md transition-all duration-300"
-          style={{
-            backgroundColor: "#FFEBCC", // Soft orange
-            borderColor: "var(--sr-primary)",
-          }}
+          className="p-6 rounded-3xl border border-[#A7F0DD] flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-sm transition-all duration-300 bg-[#EBFBF6]"
         >
           <div className="flex items-start gap-4">
-            <div className="p-3.5 rounded-2xl bg-white/60 dark:bg-zinc-900/60 text-amber-700 dark:text-amber-400 shadow-sm flex-shrink-0">
-              <Rocket className="w-6 h-6 animate-pulse" />
+            <div className="p-3.5 rounded-2xl bg-[#345C32] text-white shadow-sm flex-shrink-0">
+              <Rocket className="w-6 h-6 text-[#A7F0DD]" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-lg font-black text-zinc-950">
+              <h3 className="text-lg font-extrabold text-[#1E1E1E]">
                 Launch Your Store
               </h3>
-              <p className="text-sm font-bold text-zinc-850 leading-relaxed">
+              <p className="text-sm font-semibold text-[#345C32] leading-relaxed">
                 Import a ready-made catalog and start selling immediately.
               </p>
             </div>
@@ -201,13 +198,14 @@ export default function DashboardPage() {
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <Link
               href="/setup-store"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm shadow-md transition-all duration-200 bg-indigo-650 hover:bg-indigo-750 text-white"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm shadow-sm transition-all duration-200 bg-[#345C32] hover:bg-[#284926] text-white"
             >
+              <Sparkles className="w-4 h-4 text-[#A7F0DD]" />
               Launch Wizard
             </Link>
             <Link
               href="/inventory"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm shadow-sm transition-all duration-200 bg-white/80 hover:bg-white text-zinc-800 border border-zinc-200"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm shadow-sm transition-all duration-200 bg-white hover:bg-[#F7F9F7] text-[#345C32] border border-[#345C32]/30"
             >
               Add Product Manually
             </Link>
@@ -242,8 +240,8 @@ export default function DashboardPage() {
               >
                 <div className="h-16 w-full rounded-xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center border border-zinc-150 dark:border-zinc-800">
                   <img 
-                    src={getCategoryImage(prod.category)} 
-                    alt={prod.category} 
+                    src={(prod as { image_url?: string }).image_url || getProductImage(prod.name, prod.category)} 
+                    alt={prod.name} 
                     className="w-full h-full object-cover"
                   />
                 </div>

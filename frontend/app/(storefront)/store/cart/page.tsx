@@ -42,12 +42,20 @@ export default function CartPage() {
 
     if (activeSession) {
       try {
-        // Sync guest items if any exist
+        // Attempt to sync guest localStorage cart items into the DB cart.
+        // Wrapped in its own try/catch so a merge failure never blocks the DB cart load.
         const guestItems = JSON.parse(localStorage.getItem("storeready_storefront_cart_v1") || "[]");
         if (guestItems.length > 0) {
-          const payload = guestItems.map((i: any) => ({ product_id: i.productId, quantity: i.quantity }));
-          await mergeCart(payload);
-          localStorage.removeItem("storeready_storefront_cart_v1");
+          try {
+            const payload = guestItems.map((i: any) => ({ product_id: i.productId, quantity: i.quantity }));
+            await mergeCart(payload);
+          } catch (mergeErr) {
+            console.warn("Guest cart merge failed (stale items?), skipping merge:", mergeErr);
+          } finally {
+            // Always clear localStorage so we don't retry bad items on every load
+            localStorage.removeItem("storeready_storefront_cart_v1");
+            window.dispatchEvent(new Event("storage"));
+          }
         }
 
         const data = await fetchCart();
@@ -61,7 +69,7 @@ export default function CartPage() {
         })));
         setSubtotal(Number(data.subtotal));
       } catch (err) {
-        console.error("Cart sync failed:", err);
+        console.error("Cart load failed:", err);
       } finally {
         setLoading(false);
       }
@@ -189,7 +197,9 @@ export default function CartPage() {
           {/* List of items */}
           <div className="lg:col-span-2 space-y-4">
             {cartItems.map((item) => {
-              const img = getProductImage(item.name, null);
+              const rawImg = item.image_url;
+              const isReliable = rawImg && !rawImg.includes("wikimedia.org") && !rawImg.includes("loremflickr.com");
+              const img = isReliable ? rawImg : getProductImage(item.name, null);
               return (
                 <div key={item.productId} className="bg-white border border-zinc-200 p-4 rounded-3xl shadow-sm flex items-center gap-4">
                   <div className="relative h-20 w-20 bg-zinc-50 rounded-xl overflow-hidden flex-shrink-0">
@@ -286,7 +296,7 @@ export default function CartPage() {
 
             <button 
               onClick={() => router.push("/store/checkout")}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-6 py-3.5 bg-primary text-white font-extrabold rounded-xl text-sm shadow-md shadow-indigo-600/10 hover:opacity-95 transition-all"
+              className="w-full inline-flex items-center justify-center gap-1.5 px-6 py-3.5 bg-primary text-white font-extrabold rounded-xl text-sm shadow-md hover:opacity-95 transition-all"
             >
               Proceed to Checkout <ArrowRight className="w-4 h-4" />
             </button>

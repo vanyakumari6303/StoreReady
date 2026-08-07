@@ -46,10 +46,14 @@ def setup_logging() -> None:
         "uvicorn.access",
         "sqlalchemy.engine",
         "alembic",
+        "httpx",
+        "httpcore",
+        "urllib3",
     )
     for logger_name in loggers:
         logging_logger = logging.getLogger(logger_name)
         logging_logger.handlers = [intercept_handler]
+        logging_logger.setLevel(logging.WARNING)
         logging_logger.propagate = False
 
     # Set custom formats depending on environment

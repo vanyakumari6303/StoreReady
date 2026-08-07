@@ -66,7 +66,7 @@ export default function ConfirmDialog({
             className={`p-2 rounded-xl flex-shrink-0 ${
               isDanger
                 ? "bg-rose-50 dark:bg-rose-950/20 text-rose-500"
-                : "bg-indigo-50 dark:bg-indigo-950/20 text-indigo-500"
+                : "bg-[#EBFBF6] text-[#345C32] border border-[#A7F0DD]"
             }`}
           >
             <AlertCircle className="w-5 h-5" />
@@ -102,10 +102,10 @@ export default function ConfirmDialog({
           <button
             onClick={onConfirm}
             disabled={isLoading}
-            className={`px-3.5 py-2 rounded-xl text-xs font-black text-white shadow-sm transition-all disabled:opacity-50 ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-black text-white shadow-sm transition-all disabled:opacity-50 cursor-pointer ${
               isDanger
                 ? "bg-rose-600 hover:bg-rose-700"
-                : "bg-indigo-600 hover:bg-indigo-700"
+                : "bg-[#345C32] hover:bg-[#284926]"
             }`}
           >
             {isLoading ? "Processing..." : finalConfirmText}

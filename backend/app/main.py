@@ -57,6 +57,22 @@ async def lifespan(app: FastAPI):
     if settings.START_SCHEDULER:
         from app.services.job_scheduler import scheduler
         await scheduler.start()
+
+    # Populate images for any existing products missing images in database in background task
+    async def _async_populate_images():
+        try:
+            from app.database.session import AsyncSessionLocal
+            from app.services.image_search_service import populate_missing_product_images
+            async with AsyncSessionLocal() as db_session:
+                updated_count = await populate_missing_product_images(db_session)
+                if updated_count > 0:
+                    logger.info(f"Auto-populated missing product images for {updated_count} existing database products.")
+        except Exception as img_err:
+            logger.warning(f"Auto-populate product images check warning: {img_err}")
+
+    import asyncio
+    asyncio.create_task(_async_populate_images())
+
     yield
     # Shutdown actions
     logger.info("Shutting down StoreReady API...")
@@ -81,6 +97,44 @@ app.add_middleware(SecurityHeadersMiddleware)
 
 
 from starlette.datastructures import Headers
+
+class TrailingSlashMiddleware:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        path = scope["path"]
+        
+        # Check if the current path matches any route
+        matched = False
+        from starlette.routing import Match
+        for route in app.routes:
+            test_scope = dict(scope)
+            match, _ = route.matches(test_scope)
+            if match != Match.NONE:
+                matched = True
+                break
+
+        if not matched:
+            # If not matched, try toggling the trailing slash
+            alternative_path = path[:-1] if path.endswith("/") else path + "/"
+            
+            # Check if alternative path matches any route
+            for route in app.routes:
+                test_scope = dict(scope)
+                test_scope["path"] = alternative_path
+                match, _ = route.matches(test_scope)
+                if match != Match.NONE:
+                    scope["path"] = alternative_path
+                    if "raw_path" in scope:
+                        scope["raw_path"] = alternative_path.encode()
+                    break
+
+        await self.app(scope, receive, send)
 
 class LoggingASGIMiddleware:
     def __init__(self, app):
@@ -162,18 +216,24 @@ class LoggingASGIMiddleware:
             raise e
 
 app.add_middleware(LoggingASGIMiddleware)
+app.add_middleware(TrailingSlashMiddleware)
 
 # CORS Configuration - added LAST so it is outermost and adds headers on ALL responses
-# (including 4xx/5xx errors) before any other middleware can interfere
 print("CORS ORIGINS:", settings.BACKEND_CORS_ORIGINS)
-if settings.BACKEND_CORS_ORIGINS:
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=[str(origin) for origin in settings.BACKEND_CORS_ORIGINS],
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+origins = [str(origin) for origin in settings.BACKEND_CORS_ORIGINS] + [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=list(set(origins)),
+    allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 # Exception Handlers

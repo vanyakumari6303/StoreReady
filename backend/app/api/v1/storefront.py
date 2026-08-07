@@ -47,6 +47,7 @@ from app.schemas.storefront import (
     StorefrontCustomerRegister,
     StorefrontCustomerLogin,
     StorefrontToken,
+    StorefrontCustomerProfileUpdate,
     StorefrontAddressCreate,
     StorefrontAddressUpdate,
     StorefrontAddressOut,
@@ -57,6 +58,7 @@ from app.schemas.storefront import (
     StorefrontCartOut,
     StorefrontCartItemOut,
     StorefrontCheckoutRequest,
+    StorefrontGoogleLoginRequest,
 )
 
 router = APIRouter()
@@ -97,22 +99,24 @@ async def get_store_info(
     
     if not store:
         return StorefrontInfo(
+            tenant_id=tenant.id,
             store_name=tenant.name,
             store_slug=slugify(tenant.name),
             description="Welcome to our Storefront!",
             currency="INR",
-            theme_primary_color="#4f46e5",
-            theme_secondary_color="#06b6d4",
+            theme_primary_color="#345C32",
+            theme_secondary_color="#9CAC54",
             theme_font="Inter"
         )
         
-    primary_color = "#4f46e5"
-    secondary_color = "#06b6d4"
+    primary_color = "#345C32"
+    secondary_color = "#9CAC54"
     if store.marketplace_config:
         primary_color = store.marketplace_config.get("primary_color", primary_color)
         secondary_color = store.marketplace_config.get("secondary_color", secondary_color)
         
     return StorefrontInfo(
+        tenant_id=tenant.id,
         store_name=store.store_name,
         store_slug=store.store_slug,
         logo_url=store.logo_url,
@@ -230,7 +234,141 @@ async def login_customer(
     )
 
 
+
+@router.post("/auth/google-login", response_model=StorefrontToken)
+async def google_login_customer(
+    payload: StorefrontGoogleLoginRequest,
+    tenant: Tenant = Depends(get_current_tenant),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Verifies a Google OAuth access token / ID token and returns a customer-scoped JWT.
+    Creates a CUSTOMER user + Customer record if the email is not already registered for this tenant.
+    """
+    from app.core.config import settings as _settings
+    import httpx as _httpx
+    from google.oauth2 import id_token as _id_token
+    from google.auth.transport import requests as _google_requests
+
+    # 1. Verify the credential with Google
+    idinfo = None
+    try:
+        request = _google_requests.Request()
+        idinfo = _id_token.verify_oauth2_token(
+            payload.credential,
+            request,
+            _settings.GOOGLE_CLIENT_ID,
+        )
+    except Exception:
+        pass
+
+    if not idinfo:
+        try:
+            resp = _httpx.get(
+                "https://www.googleapis.com/oauth2/v3/userinfo",
+                headers={"Authorization": f"Bearer {payload.credential}"},
+                timeout=5.0
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                idinfo = {
+                    "iss": "https://accounts.google.com",
+                    "email_verified": data.get("email_verified", True),
+                    "email": data.get("email"),
+                    "name": data.get("name"),
+                    "picture": data.get("picture"),
+                    "sub": data.get("sub"),
+                }
+        except Exception:
+            pass
+
+    if not idinfo or not idinfo.get("email"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid Google token or unable to retrieve user profile.",
+        )
+
+    if not idinfo.get("email_verified"):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Email not verified by Google.")
+
+    email = idinfo["email"].lower()
+    full_name = idinfo.get("name") or email.split("@")[0]
+    avatar_url = idinfo.get("picture")
+    google_sub = idinfo.get("sub", "")
+
+    # 2. Find or create CUSTOMER user for this tenant
+    user_res = await db.execute(
+        select(User).where(User.tenant_id == tenant.id, User.email == email)
+    )
+    user = user_res.scalar_one_or_none()
+
+    if user:
+        # Existing user: only allow CUSTOMER role on storefront
+        if user.role != UserRole.CUSTOMER:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="This account is a merchant account. Use the merchant portal to sign in."
+            )
+        # Update Google info
+        if not user.google_id:
+            user.google_id = google_sub
+        if avatar_url and not user.avatar_url:
+            user.avatar_url = avatar_url
+        user.email_verified = True
+        db.add(user)
+    else:
+        # Create Customer record
+        customer = Customer(
+            tenant_id=tenant.id,
+            name=full_name,
+            email=email,
+            is_active=True
+        )
+        db.add(customer)
+        await db.flush()
+
+        # Create Customer-role User
+        user = User(
+            tenant_id=tenant.id,
+            email=email,
+            full_name=full_name,
+            customer_id=customer.id,
+            hashed_password=get_password_hash(uuid.uuid4().hex),
+            role=UserRole.CUSTOMER,
+            google_id=google_sub,
+            avatar_url=avatar_url,
+            auth_provider="GOOGLE",
+            email_verified=True,
+            is_active=True,
+        )
+        db.add(user)
+        await db.flush()
+
+    await create_audit_log(
+        db=db,
+        tenant_id=tenant.id,
+        user_id=user.id,
+        action="storefront_google_login",
+        entity_type="user",
+        entity_id=user.id,
+        details={"email": email}
+    )
+    await db.commit()
+    await db.refresh(user)
+
+    access_token = create_access_token(user_id=str(user.id), tenant_id=str(tenant.id), scope="customer")
+    refresh_token = create_refresh_token(user_id=str(user.id), tenant_id=str(tenant.id), scope="customer")
+
+    return StorefrontToken(
+        access_token=access_token,
+        refresh_token=refresh_token,
+        tenant_id=tenant.id,
+        customer_id=user.customer_id
+    )
+
+
 @router.get("/auth/me")
+
 async def get_customer_profile(
     current_user: User = Depends(get_current_storefront_user)
 ):
@@ -242,6 +380,40 @@ async def get_customer_profile(
         "customer_id": current_user.customer_id,
         "role": current_user.role,
     }
+
+
+@router.put("/auth/me")
+async def update_customer_profile(
+    data: StorefrontCustomerProfileUpdate,
+    current_user: User = Depends(get_current_storefront_user),
+    db: AsyncSession = Depends(get_db)
+):
+    from app.models.customer import Customer
+    from sqlalchemy import select
+
+    if data.full_name is not None:
+        current_user.full_name = data.full_name
+        # Update linked customer name if exists
+        if current_user.customer_id:
+            cust_res = await db.execute(select(Customer).where(Customer.id == current_user.customer_id))
+            customer = cust_res.scalar_one_or_none()
+            if customer:
+                customer.name = data.full_name
+                db.add(customer)
+
+    db.add(current_user)
+    await db.commit()
+    await db.refresh(current_user)
+
+    return {
+        "id": current_user.id,
+        "email": current_user.email,
+        "full_name": current_user.full_name,
+        "phone": current_user.phone,
+        "customer_id": current_user.customer_id,
+        "role": current_user.role,
+    }
+
 
 
 # ── PRODUCT CATALOG ───────────────────────────────────────────────────────────
@@ -746,6 +918,9 @@ def _build_cart_response(cart: Cart) -> StorefrontCartOut:
     subtotal = Decimal("0.00")
     total_items = 0
     for item in cart.items:
+        # Guard: skip orphaned cart items where product has been deleted
+        if not item.product:
+            continue
         price = Decimal(str(item.product.price)) if item.product.price else Decimal("0.00")
         line_total = price * item.quantity
         items_out.append(StorefrontCartItemOut(
@@ -866,16 +1041,28 @@ async def merge_guest_cart(
 ):
     cart = await _get_or_create_cart(db, tenant.id, current_customer.customer_id, current_customer.id)
     for data in items:
-        prod = await db.get(Product, data.product_id)
-        if prod and prod.tenant_id == tenant.id:
+        try:
+            prod = await db.get(Product, data.product_id)
+            # Skip if product doesn't exist or belongs to a different tenant
+            if not prod or prod.tenant_id != tenant.id:
+                continue
             existing = next((i for i in cart.items if i.product_id == data.product_id), None)
             new_qty = (existing.quantity if existing else 0) + data.quantity
             if prod.stock_quantity >= new_qty:
                 if existing:
                     existing.quantity = new_qty
                 else:
-                    new_item = CartItem(cart_id=cart.id, product_id=data.product_id, quantity=data.quantity)
+                    new_item = CartItem(
+                        cart_id=cart.id,
+                        product_id=data.product_id,
+                        quantity=data.quantity,
+                        product=prod
+                    )
                     db.add(new_item)
+                    cart.items.append(new_item)
+        except Exception:
+            # Skip any individual item that causes an error during merge
+            continue
     await db.commit()
     res = await db.execute(
         select(Cart).where(Cart.id == cart.id).options(selectinload(Cart.items).selectinload(CartItem.product))
@@ -984,6 +1171,7 @@ async def checkout_storefront_cart(
         items=so_items
     )
     db.add(sales_order)
+    await db.flush()
     
     # Deduct stock
     for item in cart_items:
@@ -1209,6 +1397,7 @@ async def customer_send_otp(
 )
 async def customer_verify_otp(
     data: VerifyOtpRequest,
+    request: Request,
     tenant: Tenant = Depends(get_current_tenant),
     db: AsyncSession = Depends(get_db)
 ):
@@ -1217,7 +1406,7 @@ async def customer_verify_otp(
     from app.services.sms_service import SmsService
     from app.models.enums import UserRole
     from app.models.customer import Customer
-    from app.core.security import get_password_hash, create_access_token, create_refresh_token
+    from app.core.security import get_password_hash, create_access_token, create_refresh_token, decode_token
     from app.schemas.auth import TokenWithUser, UserResponse
 
     try:
@@ -1280,14 +1469,71 @@ async def customer_verify_otp(
             detail="Invalid or expired verification code."
         )
 
-    # Get or create Customer user within tenant context using PhoneAuthService
-    from app.services.auth_service import PhoneAuthService
-    user = await PhoneAuthService.get_or_create_user_by_phone(
-        db=db,
-        tenant_id=tenant.id,
-        phone_normalized=phone_normalized,
-        is_customer=True
-    )
+    # Check if this is an anonymous login request vs authenticated profile linking
+    is_authenticated = False
+    auth_header = request.headers.get("Authorization")
+    current_user = None
+    if auth_header and auth_header.startswith("Bearer "):
+        token = auth_header.split(" ")[1]
+        try:
+            payload = decode_token(token, expected_type="access")
+            if payload:
+                user_id = payload.get("sub")
+                token_tenant_id = payload.get("tenant_id")
+                token_scope = payload.get("scope", "")
+                # Only proceed for customer-scoped tokens
+                if user_id and token_tenant_id and token_scope == "customer":
+                    result = await db.execute(
+                        select(User).where(
+                            User.id == uuid.UUID(user_id),
+                            User.tenant_id == uuid.UUID(token_tenant_id)
+                        )
+                    )
+                    current_user = result.scalar_one_or_none()
+                    if current_user:
+                        is_authenticated = True
+        except Exception:
+            pass
+
+    if is_authenticated and current_user:
+        # Authenticated user linking their phone number
+        # 1. Verify this phone is not already linked to another account in the same tenant
+        result = await db.execute(
+            select(User).where(
+                User.phone == phone_normalized,
+                User.tenant_id == current_user.tenant_id,
+                User.id != current_user.id
+            )
+        )
+        existing_phone_user = result.scalar_one_or_none()
+        if existing_phone_user:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="This phone number is already linked to another account."
+            )
+
+        # 2. Update current user phone
+        current_user.phone = phone_normalized
+        db.add(current_user)
+
+        # 3. Update customer record phone
+        if current_user.customer_id:
+            cust_res = await db.execute(select(Customer).where(Customer.id == current_user.customer_id))
+            customer = cust_res.scalar_one_or_none()
+            if customer:
+                customer.phone = phone_normalized
+                db.add(customer)
+
+        user = current_user
+    else:
+        # Get or create Customer user within tenant context using PhoneAuthService
+        from app.services.auth_service import PhoneAuthService
+        user = await PhoneAuthService.get_or_create_user_by_phone(
+            db=db,
+            tenant_id=tenant.id,
+            phone_normalized=phone_normalized,
+            is_customer=True
+        )
 
     await create_audit_log(
         db=db,

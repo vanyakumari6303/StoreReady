@@ -50,6 +50,11 @@ self.addEventListener('fetch', (event) => {
     return; // Let the browser handle it directly - no service worker interception
   }
 
+  // Skip dev server requests on localhost / 127.0.0.1
+  if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') {
+    return; // Let browser handle dev requests directly without service worker revalidation
+  }
+
   // Skip cross-origin API requests to the backend (127.0.0.1:8000)
   // Only intercept same-origin requests (localhost:3000)
   if (url.hostname !== self.location.hostname) {

@@ -15,12 +15,13 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         """Default Content Security Policy for the API."""
         return (
             "default-src 'self'; "
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval'; "
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com https://*.google.com https://*.gstatic.com https://checkout.razorpay.com https://*.razorpay.com; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com https://*.google.com; "
             "font-src 'self' https://fonts.gstatic.com data:; "
-            "img-src 'self' data: https:; "
-            "connect-src 'self' https: wss:; "
-            "frame-ancestors 'none'; "
+            "img-src 'self' data: blob: https:; "
+            "connect-src 'self' https: wss: http://127.0.0.1:8000 http://localhost:8000 https://accounts.google.com https://*.google.com https://checkout.razorpay.com https://api.razorpay.com https://*.razorpay.com; "
+            "frame-src 'self' https://accounts.google.com https://*.google.com https://checkout.razorpay.com https://api.razorpay.com https://*.razorpay.com; "
+            "frame-ancestors 'self'; "
             "base-uri 'self'; "
             "form-action 'self'"
         )
@@ -41,26 +42,23 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         # Referrer Policy
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
 
-        # X-Frame-Options (prevent clickjacking)
-        response.headers["X-Frame-Options"] = "DENY"
+        # X-Frame-Options
+        response.headers["X-Frame-Options"] = "SAMEORIGIN"
 
-        # X-XSS-Protection (legacy but still useful)
+        # X-XSS-Protection
         response.headers["X-XSS-Protection"] = "1; mode=block"
 
-        # Permissions Policy (feature policy)
+        # Permissions Policy
         response.headers["Permissions-Policy"] = (
             "accelerometer=(), camera=(), geolocation=(), gyroscope=(), "
             "magnetometer=(), microphone=(), payment=(), usb=()"
         )
 
-        # Cross-Origin Embedder Policy
-        response.headers["Cross-Origin-Embedder-Policy"] = "require-corp"
-
-        # Cross-Origin Opener Policy
-        response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+        # Cross-Origin Opener Policy (same-origin-allow-popups for OAuth popups)
+        response.headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups"
 
         # Cross-Origin Resource Policy
-        response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+        response.headers["Cross-Origin-Resource-Policy"] = "cross-origin"
 
         # Remove server header for security
         if "server" in response.headers:

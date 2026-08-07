@@ -7,7 +7,7 @@ import { Mail, Key, ShoppingBag, ArrowRight, Phone } from "lucide-react";
 import { loginCustomer } from "@/lib/api/storefront";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { storeCustomerSession } from "@/lib/auth/auth";
-import GoogleLoginButton from "@/components/auth/GoogleLoginButton";
+import StorefrontGoogleLoginButton from "@/components/auth/StorefrontGoogleLoginButton";
 import PhoneLogin from "@/components/auth/PhoneLogin";
 
 type CustomerAuthTab = "email" | "phone";
@@ -155,7 +155,7 @@ export default function StorefrontLoginPage() {
         <div className="text-center">
           <span className="text-xs text-[#5F6368] font-bold uppercase tracking-wider">Or Single Sign-On</span>
         </div>
-        <GoogleLoginButton />
+        <StorefrontGoogleLoginButton onSuccess={() => { router.push("/store"); router.refresh(); }} />
       </div>
 
       {/* Customer Footer */}

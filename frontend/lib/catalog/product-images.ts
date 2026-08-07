@@ -663,19 +663,7 @@ const ALIASES: Record<string, string[]> = {
   "classic cola soda": ["cola", "soda"],
   "lemon lime sparkler": ["lemon lime soda", "sparkler"],
   "ginger ale can": ["ginger ale", "ale"],
-  "red energy can": ["energy drink", "red energy"],
-  "sugar-free energy drink": ["energy drink", "sugar free"],
-  "organic quinoa grains": ["quinoa", "organic quinoa"],
-  "organic honey jar": ["honey", "organic honey"],
-  "organic chia seeds": ["chia seeds", "chia"],
-  "white truffle oil": ["truffle oil", "white truffle"],
-  "premium saffron strands": ["saffron", "premium saffron"],
-  "gourmet caviar jar": ["caviar", "gourmet caviar"],
-  "noise cancelling headphones": ["headphones", "anc headphones"],
-  "true wireless earbuds": ["earbuds", "wireless earbuds"],
-  "portable bluetooth speaker": ["bluetooth speaker", "speaker"],
-  "gigabit ethernet switch": ["ethernet switch", "network switch"],
-  "dual-band wi-fi extender": ["wifi extender", "extender"]
+  "red energy can": ["energy drink", "red energy"]
 };
 
 import { getCategoryImage } from "@/lib/store-templates/category-images";
@@ -684,23 +672,124 @@ function norm(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
+function cleanVariantSuffix(s: string): string {
+  return s.replace(/\s*-\s*(regular|twin pack|value pack|bulk|pack of \d+)\b/gi, "").trim();
+}
+
+function matchesWord(text: string, kw: string): boolean {
+  const safeKw = kw.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+  const regex = new RegExp(`\\b${safeKw}\\b`, "i");
+  return regex.test(text);
+}
+
+function isReliableUrl(url: string | undefined): boolean {
+  if (!url) return false;
+  if (url.includes("wikimedia.org") || url.includes("loremflickr.com")) return false;
+  return true;
+}
+
 /**
  * Public resolver used by the product generator.
- * 1️⃣ exact key → 2️⃣ alias match → 3️⃣ category SVG fallback
+ * Priority: Exact key -> Alias -> Specific Keyword Photo -> Fallback
+ */
+const KEYWORD_PHOTOS: Record<string, string> = {
+  "green tea": "https://images.unsplash.com/photo-1597481499750-3e6b22637e12?w=800&auto=format&fit=crop&q=80",
+  "tea bag": "https://images.unsplash.com/photo-1597481499750-3e6b22637e12?w=800&auto=format&fit=crop&q=80",
+  tea: "https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=800&auto=format&fit=crop&q=80",
+  coffee: "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?w=800&auto=format&fit=crop&q=80",
+  "apple juice": "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=800&auto=format&fit=crop&q=80",
+  "orange juice": "https://images.unsplash.com/photo-1613478223719-2ab802602423?w=800&auto=format&fit=crop&q=80",
+  juice: "https://images.unsplash.com/photo-1613478223719-2ab802602423?w=800&auto=format&fit=crop&q=80",
+  headphone: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&auto=format&fit=crop&q=80",
+  earbud: "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=800&auto=format&fit=crop&q=80",
+  phone: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&auto=format&fit=crop&q=80",
+  laptop: "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=800&auto=format&fit=crop&q=80",
+  watch: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&auto=format&fit=crop&q=80",
+  speaker: "https://images.unsplash.com/photo-1545454675-3531b543be5d?w=800&auto=format&fit=crop&q=80",
+  camera: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800&auto=format&fit=crop&q=80",
+  // Power banks & chargers (must match before 'laptop'/'phone' fallback)
+  "power bank": "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=800&auto=format&fit=crop&q=80",
+  powerbank: "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=800&auto=format&fit=crop&q=80",
+  "portable charger": "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=800&auto=format&fit=crop&q=80",
+  charger: "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=800&auto=format&fit=crop&q=80",
+  shirt: "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=800&auto=format&fit=crop&q=80",
+  shoes: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&auto=format&fit=crop&q=80",
+  sneaker: "https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=800&auto=format&fit=crop&q=80",
+  handbag: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=800&auto=format&fit=crop&q=80",
+  backpack: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800&auto=format&fit=crop&q=80",
+  chocolate: "https://images.unsplash.com/photo-1511381939415-e44015466834?w=800&auto=format&fit=crop&q=80",
+  milk: "https://images.unsplash.com/photo-1550583724-b2692b85b150?w=800&auto=format&fit=crop&q=80",
+  bread: "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=800&auto=format&fit=crop&q=80",
+  rice: "https://images.unsplash.com/photo-1586201375761-83865001e31c?w=800&auto=format&fit=crop&q=80",
+  oil: "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=800&auto=format&fit=crop&q=80",
+  chair: "https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?w=800&auto=format&fit=crop&q=80",
+  book: "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=800&auto=format&fit=crop&q=80",
+
+  // Personal Care & Beauty
+  kajal: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=800&auto=format&fit=crop&q=80",
+  mascara: "https://images.unsplash.com/photo-1631214524020-7e18db9a8f92?w=800&auto=format&fit=crop&q=80",
+  eyeliner: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=800&auto=format&fit=crop&q=80",
+  lipstick: "https://images.unsplash.com/photo-1586495777744-4413f21062fa?w=800&auto=format&fit=crop&q=80",
+  foundation: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=800&auto=format&fit=crop&q=80",
+  cosmetics: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=800&auto=format&fit=crop&q=80",
+  handwash: "https://images.unsplash.com/photo-1600857544200-b2f666a9a2ec?w=800&auto=format&fit=crop&q=80",
+  soap: "https://images.unsplash.com/photo-1607006344380-b6775a0824a7?w=800&auto=format&fit=crop&q=80",
+  sanitizer: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=800&auto=format&fit=crop&q=80",
+  lotion: "https://images.unsplash.com/photo-1556228720-195a672e8a03?w=800&auto=format&fit=crop&q=80",
+  cream: "https://images.unsplash.com/photo-1556228720-195a672e8a03?w=800&auto=format&fit=crop&q=80",
+
+  // Cleaning & Household
+  "toilet cleaner": "https://images.unsplash.com/photo-1584813470613-5a1c1cad2d8c?w=800&auto=format&fit=crop&q=80",
+  "toilet cleaning": "https://images.unsplash.com/photo-1584813470613-5a1c1cad2d8c?w=800&auto=format&fit=crop&q=80",
+  "floor cleaner": "https://images.unsplash.com/photo-1563453392212-326f5e854473?w=800&auto=format&fit=crop&q=80",
+  disinfectant: "https://images.unsplash.com/photo-1563453392212-326f5e854473?w=800&auto=format&fit=crop&q=80",
+  dishwash: "https://images.unsplash.com/photo-1585830812416-a6c86bb14576?w=800&auto=format&fit=crop&q=80",
+  cleaner: "https://images.unsplash.com/photo-1584813470613-5a1c1cad2d8c?w=800&auto=format&fit=crop&q=80",
+  detergent: "https://images.unsplash.com/photo-1585830812416-a6c86bb14576?w=800&auto=format&fit=crop&q=80",
+  gel: "https://images.unsplash.com/photo-1585830812416-a6c86bb14576?w=800&auto=format&fit=crop&q=80",
+
+  perfume: "https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?w=800&auto=format&fit=crop&q=80"
+};
+
+/**
+ * Public resolver used by storefront and merchant modules.
+ * 1️⃣ exact key → 2️⃣ variant clean key → 3️⃣ alias match → 4️⃣ keyword photo → 5️⃣ category SVG fallback
  */
 export function getProductImage(
   productName: string,
   category?: string | null
 ): string {
-  const exact = PRODUCT_IMAGE_MAP[productName];
-  if (exact) return exact;
+  if (!productName) return getCategoryImage(category ?? null);
 
   const n = norm(productName);
+  const cleanN = norm(cleanVariantSuffix(productName));
+
+  // 1. Exact match check (full name and cleaned base name)
+  for (const [key, url] of Object.entries(PRODUCT_IMAGE_MAP)) {
+    const normKey = norm(key);
+    if ((normKey === n || normKey === cleanN) && isReliableUrl(url)) return url;
+  }
+
+  // 2. Alias match check
   for (const [key, tokens] of Object.entries(ALIASES)) {
-    if (tokens.some(t => n.includes(t))) {
+    if (tokens.some(t => matchesWord(n, t) || matchesWord(cleanN, t))) {
       const mapped = PRODUCT_IMAGE_MAP[key];
-      if (mapped) return mapped;
+      if (isReliableUrl(mapped)) return mapped;
     }
   }
+
+  // 3. Keyword photo check with word boundary matching
+  for (const [kw, photoUrl] of Object.entries(KEYWORD_PHOTOS)) {
+    if ((matchesWord(n, kw) || matchesWord(cleanN, kw)) && isReliableUrl(photoUrl)) return photoUrl;
+  }
+
+  // 4. Partial key word overlap in PRODUCT_IMAGE_MAP
+  for (const [key, url] of Object.entries(PRODUCT_IMAGE_MAP)) {
+    const normKey = norm(key);
+    if (normKey.length > 3 && matchesWord(n, normKey) && isReliableUrl(url)) {
+      return url;
+    }
+  }
+
   return getCategoryImage(category ?? null);
 }

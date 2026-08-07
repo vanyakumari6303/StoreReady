@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class StorefrontInfo(BaseModel):
+    tenant_id: UUID
     store_name: str
     store_slug: str
     logo_url: Optional[str] = None
@@ -56,6 +57,10 @@ class StorefrontCustomerRegister(BaseModel):
 class StorefrontCustomerLogin(BaseModel):
     email: EmailStr
     password: str
+
+
+class StorefrontGoogleLoginRequest(BaseModel):
+    credential: str  # Google ID token or OAuth2 access token
 
 
 class StorefrontToken(BaseModel):
@@ -171,3 +176,8 @@ class StorefrontCheckoutRequest(BaseModel):
     coupon_code: Optional[str] = None
     payment_provider: str = "razorpay" # "razorpay" or "cod"
     items: Optional[List[StorefrontCartItemCreate]] = None
+
+
+class StorefrontCustomerProfileUpdate(BaseModel):
+    full_name: Optional[str] = Field(None, min_length=1, max_length=255)
+

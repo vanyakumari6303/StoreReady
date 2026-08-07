@@ -31,13 +31,13 @@ export default function StatCard({
     <div
       className={`p-5 border rounded-[18px] bg-white border-[#E4E8E3] shadow-sm space-y-2 ${className}`}
     >
-      <span className="text-[9px] font-black text-zinc-400 uppercase tracking-wider block">
+      <span className="text-[9px] font-black text-[#5F6368] uppercase tracking-wider block">
         {displayLabel}
       </span>
       <div className="flex items-baseline justify-between">
         <h3
           className="text-lg font-black tracking-tight"
-          style={{ color: color || "var(--sr-text-primary)" }}
+          style={{ color: color || "#1E1E1E" }}
         >
           {value}
         </h3>

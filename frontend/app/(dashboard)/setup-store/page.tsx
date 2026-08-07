@@ -71,6 +71,7 @@ import {
 import { STORE_TEMPLATES, StoreTemplate } from "@/lib/store-templates/templates";
 import { generateProductsForTemplate, CatalogProduct } from "@/lib/store-templates/products";
 import { getCategoryImage } from "@/lib/store-templates/category-images";
+import { getProductImage } from "@/lib/catalog/product-images";
 import { createProduct, fetchProducts } from "@/lib/api/inventory";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
@@ -256,13 +257,14 @@ export default function SetupStorePage() {
         try {
           setCurrentItemName(product.name);
           
-          // Do NOT send image_url parameter in API payload (Phase 8 Constraint)
+          const imgUrl = product.image_url || getProductImage(product.name, product.category);
           await createProduct({
             name: product.name,
             description: product.description,
             price: product.price,
             stock_quantity: product.stock_quantity,
             category: product.category,
+            image_url: imgUrl,
           });
 
           tempCreated++;
@@ -348,10 +350,10 @@ export default function SetupStorePage() {
 
       {/* Step Header */}
       <div className="text-center max-w-xl mx-auto space-y-2">
-        <h2 className="text-3xl font-black tracking-tight text-zinc-900 dark:text-white">
+        <h2 className="text-3xl font-black tracking-tight text-[#1E1E1E]">
           Launch Your Store
         </h2>
-        <p className="text-sm font-semibold text-zinc-500 dark:text-zinc-400">
+        <p className="text-sm font-semibold text-[#5F6368]">
           Guided 10-Minute Setup Wizard. Select a pre-configured template to kickstart your inventory.
         </p>
       </div>
@@ -359,16 +361,16 @@ export default function SetupStorePage() {
       {/* STEP 1: Select Template (Phase 3) */}
       {step === "select" && (
         <div className="space-y-8">
-          <div className="flex flex-col sm:flex-row gap-4 items-center justify-between p-4 rounded-2xl border border-zinc-200 dark:border-zinc-900 bg-white dark:bg-zinc-900">
+          <div className="flex flex-col sm:flex-row gap-4 items-center justify-between p-4 rounded-2xl border border-[#E4E8E3] bg-[#F7F9F7]">
             {/* Search Input */}
             <div className="relative w-full sm:max-w-xs">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 dark:text-zinc-500" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9AA0A6]" />
               <input
                 type="text"
                 placeholder="Search templates (e.g. Cafe, Bakery)..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-indigo-600 dark:focus:ring-indigo-500/20 text-sm font-semibold"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] font-semibold text-sm placeholder:text-[#9AA0A6] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/40 focus:border-[#345C32] transition-all"
               />
             </div>
             
@@ -376,7 +378,7 @@ export default function SetupStorePage() {
             <button
               onClick={handleSkip}
               disabled={isPending}
-              className="w-full sm:w-auto px-5 py-2 rounded-xl text-sm font-bold border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-850 text-zinc-650 dark:text-zinc-350 transition-colors"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-bold border border-[#E4E8E3] bg-white hover:bg-[#EBFBF6] text-[#345C32] transition-colors"
             >
               Skip Setup Wizard &rarr;
             </button>
@@ -386,8 +388,8 @@ export default function SetupStorePage() {
           {onboardCategory && recommendedTemplates.length > 0 && (
             <div className="space-y-4">
               <div className="flex items-center gap-2">
-                <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-ping" />
-                <h3 className="text-lg font-black text-zinc-900 dark:text-white">Recommended For Your Business</h3>
+                <span className="flex h-2.5 w-2.5 rounded-full bg-[#345C32] animate-ping" />
+                <h3 className="text-lg font-black text-[#1E1E1E]">Recommended For Your Business</h3>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {recommendedTemplates.map((template) => {
@@ -397,28 +399,28 @@ export default function SetupStorePage() {
                     <div
                       key={template.id}
                       onClick={() => handleSelectTemplate(template)}
-                      className="group relative p-6 rounded-3xl border border-zinc-200 dark:border-zinc-850 hover:border-emerald-500 dark:hover:border-emerald-500/50 bg-white dark:bg-zinc-900 shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer flex flex-col justify-between space-y-4"
-                      style={{ borderLeftWidth: "4px", borderLeftColor: "#8CC0EB" }} // StoreReady color accent
+                      className="group relative p-6 rounded-3xl border-l-4 border border-[#A7F0DD] hover:border-[#345C32] bg-white shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer flex flex-col justify-between space-y-4"
+                      style={{ borderLeftColor: "#345C32" }}
                     >
                       <div className="space-y-3">
-                        <div className="p-3 rounded-2xl w-fit text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/20 transition-transform group-hover:scale-110 duration-300">
+                        <div className="p-3 rounded-2xl w-fit text-[#345C32] bg-[#EBFBF6] border border-[#A7F0DD] transition-transform group-hover:scale-110 duration-300">
                           <IconComponent className="w-6 h-6" />
                         </div>
                         <div className="space-y-1">
-                          <h4 className="text-lg font-black text-zinc-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
+                          <h4 className="text-lg font-black text-[#1E1E1E] group-hover:text-[#345C32] transition-colors">
                             {template.name}
                           </h4>
-                          <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                          <p className="text-xs font-semibold text-[#5F6368] leading-relaxed">
                             {template.description}
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center justify-between pt-3 border-t border-zinc-100 dark:border-zinc-800 text-xs font-bold text-zinc-500 uppercase tracking-wider">
+                      <div className="flex items-center justify-between pt-3 border-t border-[#E4E8E3] text-xs font-bold text-[#5F6368] uppercase tracking-wider">
                         <span className="flex flex-col gap-0.5">
                           <span>{template.categories.length} Categories</span>
-                          <span className="text-[10px] text-zinc-400 font-medium">{generated.length} Products</span>
+                          <span className="text-[10px] text-[#9AA0A6] font-medium">{generated.length} Products</span>
                         </span>
-                        <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-black">
+                        <span className="flex items-center gap-1 text-[#345C32] font-black">
                           Select <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
                         </span>
                       </div>
@@ -431,7 +433,7 @@ export default function SetupStorePage() {
 
           {/* All Templates Section */}
           <div className="space-y-4">
-            <h3 className="text-lg font-black text-zinc-900 dark:text-white">
+            <h3 className="text-lg font-black text-[#1E1E1E]">
               {onboardCategory && recommendedTemplates.length > 0 ? "All Templates" : "Select Store Template"}
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -442,30 +444,29 @@ export default function SetupStorePage() {
                   <div
                     key={template.id}
                     onClick={() => handleSelectTemplate(template)}
-                    className="group relative p-6 rounded-3xl border border-zinc-200 dark:border-zinc-850 hover:border-indigo-500 dark:hover:border-indigo-500/50 bg-white dark:bg-zinc-900 shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer flex flex-col justify-between space-y-4"
+                    className="group relative p-6 rounded-3xl border border-[#E4E8E3] hover:border-[#345C32] bg-white shadow-sm hover:shadow-lg transition-all duration-300 cursor-pointer flex flex-col justify-between space-y-4"
                   >
                     <div className="space-y-3">
                       <div 
-                        className="p-3 rounded-2xl w-fit text-indigo-600 dark:text-indigo-400 transition-transform group-hover:scale-110 duration-300"
-                        style={{ backgroundColor: "#BFDDF0" }}
+                        className="p-3 rounded-2xl w-fit text-[#345C32] bg-[#EBFBF6] border border-[#A7F0DD] transition-transform group-hover:scale-110 duration-300"
                       >
                         <IconComponent className="w-6 h-6" />
                       </div>
                       <div className="space-y-1">
-                        <h4 className="text-lg font-black text-zinc-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                        <h4 className="text-lg font-black text-[#1E1E1E] group-hover:text-[#345C32] transition-colors">
                           {template.name}
                         </h4>
-                        <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                        <p className="text-xs font-semibold text-[#5F6368] leading-relaxed">
                           {template.description}
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between pt-3 border-t border-zinc-100 dark:border-zinc-800 text-xs font-bold text-zinc-500 uppercase tracking-wider">
+                    <div className="flex items-center justify-between pt-3 border-t border-[#E4E8E3] text-xs font-bold text-[#5F6368] uppercase tracking-wider">
                       <span className="flex flex-col gap-0.5">
                         <span>{template.categories.length} Categories</span>
-                        <span className="text-[10px] text-zinc-400 font-medium">{generated.length} Products</span>
+                        <span className="text-[10px] text-[#9AA0A6] font-medium">{generated.length} Products</span>
                       </span>
-                      <span className="flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-black">
+                      <span className="flex items-center gap-1 text-[#345C32] font-black">
                         Select <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
                       </span>
                     </div>
@@ -479,42 +480,41 @@ export default function SetupStorePage() {
 
       {/* STEP 2: Select Categories (Phase 5) */}
       {step === "categories" && selectedTemplate && (
-        <div className="max-w-xl mx-auto rounded-3xl border border-zinc-200 dark:border-zinc-850 bg-white dark:bg-zinc-900 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        <div className="max-w-xl mx-auto rounded-3xl border border-[#E4E8E3] bg-white shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
           <div className="p-6 md:p-8 space-y-6">
             <div className="flex items-center gap-4">
               <div 
-                className="p-4 rounded-2xl text-indigo-600 dark:text-indigo-400"
-                style={{ backgroundColor: "#BFDDF0" }}
+                className="p-4 rounded-2xl text-[#345C32] bg-[#EBFBF6] border border-[#A7F0DD]"
               >
                 {React.createElement(IconMap[selectedTemplate.icon] || ShoppingBag, { className: "w-8 h-8" })}
               </div>
               <div>
-                <span className="text-xs font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Step 2: Customize</span>
-                <h3 className="text-2xl font-black text-zinc-900 dark:text-white">Select Categories</h3>
+                <span className="text-xs font-black uppercase tracking-widest text-[#345C32]">Step 2: Customize</span>
+                <h3 className="text-2xl font-black text-[#1E1E1E]">Select Categories</h3>
               </div>
             </div>
 
-            <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs font-semibold text-[#5F6368]">
               Choose which categories to import into your store. Uncheck categories to exclude them and limit product creation.
             </p>
 
             {/* Category Toggle List */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[250px] overflow-y-auto p-1.5 rounded-2xl border border-zinc-150 dark:border-zinc-800 bg-zinc-50/20 dark:bg-zinc-950/20 scrollbar-thin">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[250px] overflow-y-auto p-1.5 rounded-2xl border border-[#E4E8E3] bg-[#F7F9F7] scrollbar-thin">
               {selectedTemplate.categories.map((cat) => (
                 <div
                   key={cat}
                   onClick={() => toggleCategory(cat)}
                   className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer select-none transition-all duration-200 ${
                     categoryStates[cat]
-                      ? "border-indigo-500/40 bg-indigo-50/25 dark:bg-indigo-950/10 text-indigo-950 dark:text-indigo-300 font-extrabold"
-                      : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-500 dark:text-zinc-400 font-semibold"
+                      ? "border-[#A7F0DD] bg-[#EBFBF6] text-[#345C32] font-extrabold"
+                      : "border-[#E4E8E3] bg-white text-[#5F6368] font-semibold"
                   }`}
                 >
                   <span className="text-xs">{cat}</span>
                   <div className={`w-5 h-5 rounded-lg flex items-center justify-center border transition-all duration-200 ${
                     categoryStates[cat]
-                      ? "bg-indigo-600 border-indigo-600 text-white"
-                      : "border-zinc-300 dark:border-zinc-700"
+                      ? "bg-[#345C32] border-[#345C32] text-white"
+                      : "border-zinc-300"
                   }`}>
                     {categoryStates[cat] && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                   </div>
@@ -523,17 +523,17 @@ export default function SetupStorePage() {
             </div>
 
             {/* Action buttons */}
-            <div className="flex items-center gap-3 pt-6 border-t border-zinc-150 dark:border-zinc-800">
+            <div className="flex items-center gap-3 pt-6 border-t border-[#E4E8E3]">
               <button
                 onClick={() => setStep("select")}
-                className="px-4 py-3 rounded-xl border border-zinc-200 dark:border-zinc-850 hover:bg-zinc-50 dark:hover:bg-zinc-850 text-zinc-700 dark:text-zinc-300 text-sm font-semibold transition-colors"
+                className="px-4 py-3 rounded-xl border border-[#E4E8E3] bg-white hover:bg-[#F7F9F7] text-[#345C32] text-sm font-bold transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" /> Back
               </button>
               
               <button
                 onClick={handleSkip}
-                className="px-4 py-3 rounded-xl border border-zinc-200 dark:border-zinc-850 hover:bg-zinc-50 dark:hover:bg-zinc-850 text-zinc-500 dark:text-zinc-400 text-sm font-semibold transition-colors"
+                className="px-4 py-3 rounded-xl border border-[#E4E8E3] bg-white hover:bg-[#F7F9F7] text-[#5F6368] text-sm font-bold transition-colors cursor-pointer"
               >
                 Skip
               </button>
@@ -541,7 +541,7 @@ export default function SetupStorePage() {
               <button
                 onClick={handleProceedToPreview}
                 disabled={!Object.values(categoryStates).some(Boolean)}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-lg shadow-indigo-600/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#345C32] hover:bg-[#284926] text-white text-sm font-bold shadow-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 Proceed to Preview <ArrowRight className="w-4 h-4" />
               </button>
@@ -552,27 +552,25 @@ export default function SetupStorePage() {
 
       {/* STEP 3: Catalog Preview (Phase 4 Visual Product Cards) */}
       {step === "preview" && selectedTemplate && (
-        <div className="max-w-3xl mx-auto rounded-3xl border border-zinc-200 dark:border-zinc-850 bg-white dark:bg-zinc-900 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        <div className="max-w-3xl mx-auto rounded-3xl border border-[#E4E8E3] bg-white shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
           <div className="p-6 md:p-8 space-y-6">
             
             {/* Template Header */}
             <div className="flex items-center gap-4">
               <div 
-                className="p-4 rounded-2xl text-indigo-600 dark:text-indigo-400"
-                style={{ backgroundColor: "#BFDDF0" }}
+                className="p-4 rounded-2xl text-[#345C32] bg-[#EBFBF6] border border-[#A7F0DD]"
               >
                 {React.createElement(IconMap[selectedTemplate.icon] || ShoppingBag, { className: "w-8 h-8" })}
               </div>
               <div>
-                <span className="text-xs font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400">Step 3: Preview</span>
-                <h3 className="text-2xl font-black text-zinc-900 dark:text-white">{selectedTemplate.name}</h3>
+                <span className="text-xs font-black uppercase tracking-widest text-[#345C32]">Step 3: Preview</span>
+                <h3 className="text-2xl font-black text-[#1E1E1E]">{selectedTemplate.name}</h3>
               </div>
             </div>
 
             {/* Catalog Metrics */}
             <div 
-              className="grid grid-cols-3 gap-4 p-4 rounded-2xl border text-center"
-              style={{ backgroundColor: "#FFF9D2", borderColor: "#FFEBCC" }}
+              className="grid grid-cols-3 gap-4 p-4 rounded-2xl border border-[#A7F0DD] bg-[#EBFBF6] text-center"
             >
               <div>
                 <span className="block text-[10px] font-bold text-zinc-650 uppercase tracking-wider">Categories</span>
@@ -592,15 +590,15 @@ export default function SetupStorePage() {
 
             {/* Visual Product Preview Cards Grid (Phase 4) */}
             <div className="space-y-3">
-              <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider block">Starter Catalog Preview</span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 max-h-[320px] overflow-y-auto p-1.5 rounded-2xl border border-zinc-150 dark:border-zinc-800 bg-zinc-50/20 dark:bg-zinc-950/20 scrollbar-thin">
+              <span className="text-xs font-bold text-[#5F6368] uppercase tracking-wider block">Starter Catalog Preview</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 max-h-[320px] overflow-y-auto p-1.5 rounded-2xl border border-[#E4E8E3] bg-[#F7F9F7] scrollbar-thin">
                 {productsToImport.map((prod, idx) => (
                   <div 
                     key={idx} 
-                    className="p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm flex flex-col justify-between space-y-3 hover:shadow transition-shadow"
+                    className="p-3.5 rounded-xl border border-[#E4E8E3] bg-white shadow-sm flex flex-col justify-between space-y-3 hover:shadow transition-shadow"
                   >
                     {/* Derived category image dynamically */}
-                    <div className="h-24 w-full rounded-lg overflow-hidden bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center border border-zinc-150 dark:border-zinc-750">
+                    <div className="h-24 w-full rounded-lg overflow-hidden bg-[#F7F9F7] flex items-center justify-center border border-[#E4E8E3]">
                       <img 
                         src={getCategoryImage(prod.category)} 
                         alt={prod.category} 
@@ -609,35 +607,35 @@ export default function SetupStorePage() {
                     </div>
 
                     <div className="space-y-1">
-                      <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide bg-indigo-50 dark:bg-indigo-950/20 text-indigo-650 dark:text-indigo-400">
+                      <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide bg-[#EBFBF6] text-[#345C32] border border-[#A7F0DD]">
                         {prod.category}
                       </span>
-                      <h4 className="text-xs font-black text-zinc-900 dark:text-white line-clamp-1">{prod.name}</h4>
+                      <h4 className="text-xs font-black text-[#1E1E1E] line-clamp-1">{prod.name}</h4>
                     </div>
 
-                    <div className="flex items-center justify-between pt-2 border-t border-zinc-100 dark:border-zinc-850 text-xs font-semibold text-zinc-500">
-                      <span className="font-extrabold text-zinc-850 dark:text-zinc-200 font-mono">₹{prod.price}</span>
+                    <div className="flex items-center justify-between pt-2 border-t border-[#E4E8E3] text-xs font-semibold text-[#5F6368]">
+                      <span className="font-extrabold text-[#1E1E1E] font-mono">₹{prod.price}</span>
                       <span>Stock: {prod.stock_quantity}</span>
                     </div>
                   </div>
                 ))}
               </div>
-              <p className="text-[10px] font-medium text-zinc-400 text-center">Displaying {productsToImport.length} products to be imported.</p>
+              <p className="text-[10px] font-medium text-[#9AA0A6] text-center">Displaying {productsToImport.length} products to be imported.</p>
             </div>
 
             {/* Action buttons */}
-            <div className="flex flex-col sm:flex-row items-center gap-3 pt-6 border-t border-zinc-150 dark:border-zinc-850">
+            <div className="flex flex-col sm:flex-row items-center gap-3 pt-6 border-t border-[#E4E8E3]">
               <div className="flex w-full sm:w-auto gap-3">
                 <button
                   onClick={() => setStep("categories")}
-                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-zinc-200 dark:border-zinc-850 hover:bg-zinc-50 dark:hover:bg-zinc-850 text-zinc-700 dark:text-zinc-300 text-sm font-semibold transition-colors"
+                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-[#E4E8E3] bg-white hover:bg-[#F7F9F7] text-[#1E1E1E] text-sm font-semibold transition-colors"
                 >
                   <ArrowLeft className="w-4 h-4" /> Back
                 </button>
                 
                 <button
                   onClick={handleSkip}
-                  className="flex-1 sm:flex-none px-4 py-3 rounded-xl border border-zinc-200 dark:border-zinc-850 hover:bg-zinc-50 dark:hover:bg-zinc-850 text-zinc-500 dark:text-zinc-400 text-sm font-semibold transition-colors"
+                  className="flex-1 sm:flex-none px-4 py-3 rounded-xl border border-[#E4E8E3] bg-white hover:bg-[#F7F9F7] text-[#5F6368] text-sm font-semibold transition-colors"
                 >
                   Skip Wizard
                 </button>
@@ -645,7 +643,7 @@ export default function SetupStorePage() {
 
               <button
                 onClick={handleProceedToBank}
-                className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-indigo-650 hover:bg-indigo-700 text-white text-sm font-bold shadow-lg shadow-indigo-600/10 transition-colors"
+                className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#345C32] hover:bg-[#284926] text-white text-sm font-bold shadow-md transition-colors cursor-pointer"
               >
                 Configure Payouts &amp; Continue <ChevronsRight className="w-4 h-4" />
               </button>
@@ -657,67 +655,67 @@ export default function SetupStorePage() {
 
       {/* STEP 3.5: Bank Payout Setup */}
       {step === "bank" && (
-        <div className="max-w-md mx-auto rounded-3xl border border-zinc-200 dark:border-zinc-850 bg-white dark:bg-zinc-900 shadow-xl p-8 space-y-6 animate-in fade-in zoom-in-95 duration-200">
+        <div className="max-w-md mx-auto rounded-3xl border border-[#E4E8E3] bg-white shadow-xl p-8 space-y-6 animate-in fade-in zoom-in-95 duration-200">
           <div className="space-y-1 text-center">
-            <div className="p-3 rounded-2xl w-fit bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 mx-auto">
+            <div className="p-3 rounded-2xl w-fit bg-[#EBFBF6] border border-[#A7F0DD] text-[#345C32] mx-auto">
               <Landmark className="w-6 h-6" />
             </div>
-            <h3 className="text-xl font-black text-zinc-900 dark:text-white">Configure Payout Bank Account</h3>
-            <p className="text-xs font-semibold text-zinc-450 dark:text-zinc-500">
+            <h3 className="text-xl font-black text-[#1E1E1E]">Configure Payout Bank Account</h3>
+            <p className="text-xs font-semibold text-[#5F6368]">
               Set up your bank details for automated Razorpay instant settlements.
             </p>
           </div>
 
           <div className="space-y-4">
             <div className="space-y-1">
-              <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Account Holder Name</label>
+              <label className="text-xs font-bold text-[#1E1E1E] uppercase tracking-wider">Account Holder Name</label>
               <input
                 type="text"
                 placeholder="e.g. John Doe"
                 value={accountHolder}
                 onChange={(e) => setAccountHolder(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-indigo-650 text-sm font-semibold"
+                className="w-full px-4 py-2.5 rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] placeholder:text-[#9AA0A6] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/40 focus:border-[#345C32] text-sm font-semibold"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Bank Name</label>
+              <label className="text-xs font-bold text-[#1E1E1E] uppercase tracking-wider">Bank Name</label>
               <input
                 type="text"
                 placeholder="e.g. HDFC Bank"
                 value={bankName}
                 onChange={(e) => setBankName(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-indigo-650 text-sm font-semibold"
+                className="w-full px-4 py-2.5 rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] placeholder:text-[#9AA0A6] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/40 focus:border-[#345C32] text-sm font-semibold"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Account Number</label>
+              <label className="text-xs font-bold text-[#1E1E1E] uppercase tracking-wider">Account Number</label>
               <input
                 type="text"
                 placeholder="e.g. 50100234567890"
                 value={accountNumber}
                 onChange={(e) => setAccountNumber(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-indigo-650 text-sm font-semibold"
+                className="w-full px-4 py-2.5 rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] placeholder:text-[#9AA0A6] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/40 focus:border-[#345C32] text-sm font-semibold"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">IFSC Code</label>
+              <label className="text-xs font-bold text-[#1E1E1E] uppercase tracking-wider">IFSC Code</label>
               <input
                 type="text"
                 placeholder="e.g. HDFC0000123"
                 value={ifscCode}
                 onChange={(e) => setIfscCode(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-indigo-650 text-sm font-semibold"
+                className="w-full px-4 py-2.5 rounded-xl border border-[#E4E8E3] bg-white text-[#1E1E1E] placeholder:text-[#9AA0A6] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/40 focus:border-[#345C32] text-sm font-semibold"
               />
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-zinc-150 dark:border-zinc-850">
+          <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-[#E4E8E3]">
             <button
               onClick={() => setStep("preview")}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-zinc-200 dark:border-zinc-850 hover:bg-zinc-50 dark:hover:bg-zinc-850 text-zinc-750 dark:text-zinc-200 text-sm font-semibold transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-[#E4E8E3] bg-white hover:bg-[#F7F9F7] text-[#1E1E1E] text-sm font-semibold transition-colors"
             >
               <ArrowLeft className="w-4 h-4" /> Back
             </button>
@@ -725,7 +723,7 @@ export default function SetupStorePage() {
             <button
               onClick={handleSaveBankAndImport}
               disabled={!accountHolder || !bankName || !accountNumber || !ifscCode}
-              className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-indigo-650 hover:bg-indigo-750 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold shadow-lg shadow-indigo-600/10 transition-colors"
+              className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#345C32] hover:bg-[#284926] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold shadow-md transition-colors cursor-pointer"
             >
               Save &amp; Go Live! <Play className="w-4 h-4 fill-current" />
             </button>
@@ -735,124 +733,122 @@ export default function SetupStorePage() {
 
       {/* STEP 4: Importing Catalog (Progress Page) */}
       {step === "importing" && selectedTemplate && (
-        <div className="max-w-md mx-auto rounded-3xl border border-zinc-200 dark:border-zinc-850 bg-white dark:bg-zinc-900 shadow-xl p-8 space-y-6 text-center animate-in fade-in zoom-in-95 duration-200">
+        <div className="max-w-md mx-auto rounded-3xl border border-[#E4E8E3] bg-white shadow-xl p-8 space-y-6 text-center animate-in fade-in zoom-in-95 duration-200">
           <LoadingSpinner size="lg" className="mx-auto" />
           
           <div className="space-y-1">
-            <h3 className="text-xl font-black text-zinc-900 dark:text-white">Importing products...</h3>
-            <p className="text-xs font-semibold text-zinc-400 dark:text-zinc-500">Creating catalog libraries & custom product lines in parallel batches...</p>
+            <h3 className="text-xl font-black text-[#1E1E1E]">Importing products...</h3>
+            <p className="text-xs font-semibold text-[#5F6368]">Creating catalog libraries & custom product lines in parallel batches...</p>
           </div>
 
           {/* Progress Bar */}
           <div className="space-y-2">
-            <div className="flex justify-between items-center text-xs font-bold text-zinc-500 uppercase tracking-wider">
+            <div className="flex justify-between items-center text-xs font-bold text-[#5F6368] uppercase tracking-wider">
               <span>{importedCount} / {productsToImport.length} Processed</span>
               <span>{progress}%</span>
             </div>
             
             {/* Visual Bar */}
-            <div className="h-2.5 w-full bg-zinc-100 dark:bg-zinc-950 rounded-full overflow-hidden border border-zinc-200/50 dark:border-zinc-800/30">
+            <div className="h-2.5 w-full bg-[#E4E8E3] rounded-full overflow-hidden">
               <div 
-                className="h-full bg-indigo-650 rounded-full transition-all duration-300"
+                className="h-full bg-[#345C32] rounded-full transition-all duration-300"
                 style={{ width: `${progress}%` }}
               />
             </div>
           </div>
 
           {/* Incremental Stats */}
-          <div className="grid grid-cols-3 gap-2 p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950/20 border border-zinc-150 dark:border-zinc-850 text-center text-xs font-semibold">
+          <div className="grid grid-cols-3 gap-2 p-3 rounded-xl bg-[#F7F9F7] border border-[#E4E8E3] text-center text-xs font-semibold">
             <div>
-              <span className="block text-[10px] text-zinc-400 uppercase">Created</span>
-              <span className="font-extrabold text-emerald-650">{createdCount}</span>
+              <span className="block text-[10px] text-[#9AA0A6] uppercase">Created</span>
+              <span className="font-extrabold text-[#345C32]">{createdCount}</span>
             </div>
-            <div className="border-x border-zinc-200 dark:border-zinc-850">
-              <span className="block text-[10px] text-zinc-400 uppercase">Skipped</span>
-              <span className="font-extrabold text-amber-650">{skippedCount}</span>
+            <div className="border-x border-[#E4E8E3]">
+              <span className="block text-[10px] text-[#9AA0A6] uppercase">Skipped</span>
+              <span className="font-extrabold text-amber-600">{skippedCount}</span>
             </div>
             <div>
-              <span className="block text-[10px] text-zinc-400 uppercase">Failed</span>
-              <span className="font-extrabold text-rose-650">{failedCount}</span>
+              <span className="block text-[10px] text-[#9AA0A6] uppercase">Failed</span>
+              <span className="font-extrabold text-rose-600">{failedCount}</span>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-950/40 border border-zinc-150 dark:border-zinc-850 text-xs font-semibold text-zinc-500 truncate">
-            Current: <span className="font-bold text-zinc-800 dark:text-zinc-200">{currentItemName || "Starting..."}</span>
+          <div className="p-3.5 rounded-2xl bg-[#F7F9F7] border border-[#E4E8E3] text-xs font-semibold text-[#5F6368] truncate">
+            Current: <span className="font-bold text-[#1E1E1E]">{currentItemName || "Starting..."}</span>
           </div>
         </div>
       )}
 
       {/* STEP 5: Success Summary Screen */}
       {step === "success" && selectedTemplate && (
-        <div className="max-w-md mx-auto rounded-3xl border border-zinc-200 dark:border-zinc-850 bg-white dark:bg-zinc-900 shadow-xl p-8 text-center space-y-6 animate-in fade-in zoom-in-95 duration-200">
+        <div className="max-w-md mx-auto rounded-3xl border border-[#E4E8E3] bg-white shadow-xl p-8 text-center space-y-6 animate-in fade-in zoom-in-95 duration-200">
           
           <div 
-            className="w-16 h-16 rounded-full text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto border border-emerald-250 dark:border-emerald-900/30 shadow-md animate-bounce"
-            style={{ backgroundColor: "#BFDDF0" }}
+            className="w-16 h-16 rounded-full text-[#345C32] bg-[#EBFBF6] flex items-center justify-center mx-auto border border-[#A7F0DD] shadow-md animate-bounce"
           >
             <CheckCircle2 className="w-9 h-9" />
           </div>
 
           <div className="space-y-1">
-            <h3 className="text-2xl font-black text-zinc-900 dark:text-white">Store Ready!</h3>
-            <p className="text-xs font-semibold text-zinc-400 dark:text-zinc-500">Your store setup has completed in record time.</p>
+            <h3 className="text-2xl font-black text-[#1E1E1E]">Store Ready!</h3>
+            <p className="text-xs font-semibold text-[#5F6368]">Your store setup has completed in record time.</p>
           </div>
 
           {/* Detailed metrics summary */}
           <div className="grid grid-cols-2 gap-3.5 text-left text-xs">
-            <div className="p-3 rounded-xl border border-zinc-150 dark:border-zinc-850 bg-zinc-50/50 dark:bg-zinc-950/10">
-              <span className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-0.5">Imported Products</span>
-              <span className="text-base font-extrabold text-zinc-900 dark:text-white">{createdCount}</span>
+            <div className="p-3 rounded-xl border border-[#E4E8E3] bg-[#F7F9F7]">
+              <span className="block text-[10px] font-bold text-[#5F6368] uppercase tracking-wider mb-0.5">Imported Products</span>
+              <span className="text-base font-extrabold text-[#1E1E1E]">{createdCount}</span>
             </div>
             
-            <div className="p-3 rounded-xl border border-zinc-150 dark:border-zinc-850 bg-zinc-50/50 dark:bg-zinc-950/10">
-              <span className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-0.5">Imported Categories</span>
-              <span className="text-base font-extrabold text-zinc-900 dark:text-white">{importedCategoriesCount}</span>
+            <div className="p-3 rounded-xl border border-[#E4E8E3] bg-[#F7F9F7]">
+              <span className="block text-[10px] font-bold text-[#5F6368] uppercase tracking-wider mb-0.5">Imported Categories</span>
+              <span className="text-base font-extrabold text-[#1E1E1E]">{importedCategoriesCount}</span>
             </div>
 
-            <div className="p-3 rounded-xl border border-zinc-150 dark:border-zinc-850 bg-zinc-50/50 dark:bg-zinc-950/10">
-              <span className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-0.5">Failed Products</span>
+            <div className="p-3 rounded-xl border border-[#E4E8E3] bg-[#F7F9F7]">
+              <span className="block text-[10px] font-bold text-[#5F6368] uppercase tracking-wider mb-0.5">Failed Products</span>
               <span className="text-base font-extrabold text-rose-600">{failedCount}</span>
             </div>
 
-            <div className="p-3 rounded-xl border border-zinc-150 dark:border-zinc-850 bg-zinc-50/50 dark:bg-zinc-950/10">
-              <span className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-0.5">Skipped Products</span>
+            <div className="p-3 rounded-xl border border-[#E4E8E3] bg-[#F7F9F7]">
+              <span className="block text-[10px] font-bold text-[#5F6368] uppercase tracking-wider mb-0.5">Skipped Products</span>
               <span className="text-base font-extrabold text-amber-600">{skippedCount}</span>
             </div>
 
-            <div className="p-3 rounded-xl border border-zinc-150 dark:border-zinc-850 bg-zinc-50/50 dark:bg-zinc-950/10">
-              <span className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-0.5">Success Rate</span>
-              <span className="text-base font-extrabold text-zinc-900 dark:text-white">
+            <div className="p-3 rounded-xl border border-[#E4E8E3] bg-[#F7F9F7]">
+              <span className="block text-[10px] font-bold text-[#5F6368] uppercase tracking-wider mb-0.5">Success Rate</span>
+              <span className="text-base font-extrabold text-[#1E1E1E]">
                 {Math.round(((createdCount + skippedCount) / (productsToImport.length || 1)) * 100)}%
               </span>
             </div>
 
-            <div className="p-3 rounded-xl border border-zinc-150 dark:border-zinc-850 bg-zinc-50/50 dark:bg-zinc-950/10">
-              <span className="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-0.5">Est. Time Saved</span>
-              <span className="text-base font-extrabold text-zinc-900 dark:text-white">
+            <div className="p-3 rounded-xl border border-[#E4E8E3] bg-[#F7F9F7]">
+              <span className="block text-[10px] font-bold text-[#5F6368] uppercase tracking-wider mb-0.5">Est. Time Saved</span>
+              <span className="text-base font-extrabold text-[#1E1E1E]">
                 {Math.round((createdCount * 45) / 60)} min
               </span>
             </div>
           </div>
 
           <div 
-            className="text-xs font-semibold text-zinc-800 p-4 rounded-2xl border flex items-center justify-center gap-2"
-            style={{ backgroundColor: "#FFEBCC", borderColor: "#FFD29D" }}
+            className="text-xs font-semibold text-[#345C32] p-4 rounded-2xl border border-[#A7F0DD] bg-[#EBFBF6] flex items-center justify-center gap-2"
           >
-            <SparkleIcon className="w-4 h-4 text-indigo-500 animate-spin" />
+            <SparkleIcon className="w-4 h-4 text-[#9CAC54] animate-spin" />
             <span>Successfully configured starter catalog templates!</span>
           </div>
 
           <div className="flex gap-3">
             <button
               onClick={() => router.push("/inventory")}
-              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-850 text-zinc-700 dark:text-zinc-350 text-sm font-semibold transition-colors"
+              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-[#E4E8E3] bg-white hover:bg-[#F7F9F7] text-[#1E1E1E] text-sm font-semibold transition-colors"
             >
               <Eye className="w-4 h-4" /> View Inventory
             </button>
 
             <button
               onClick={() => router.push("/dashboard")}
-              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-indigo-650 hover:bg-indigo-750 text-white text-sm font-bold shadow-lg shadow-indigo-600/10 transition-colors"
+              className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#345C32] hover:bg-[#284926] text-white text-sm font-bold shadow-md transition-colors cursor-pointer"
             >
               Go To Dashboard <Play className="w-4 h-4 fill-current" />
             </button>

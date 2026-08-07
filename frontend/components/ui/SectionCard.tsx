@@ -31,11 +31,11 @@ export default function SectionCard({
         <div className="flex items-center gap-2">
           {icon && <span className="flex-shrink-0 text-zinc-500">{icon}</span>}
           <div>
-            <h4 className="text-xs font-black text-zinc-900 dark:text-white uppercase tracking-wider">
+            <h4 className="text-xs font-black text-[#1E1E1E] uppercase tracking-wider">
               {title}
             </h4>
             {subtitle && (
-              <p className="text-[10px] text-zinc-400 dark:text-zinc-500 font-semibold mt-0.5">
+              <p className="text-[10px] text-[#5F6368] font-semibold mt-0.5">
                 {subtitle}
               </p>
             )}

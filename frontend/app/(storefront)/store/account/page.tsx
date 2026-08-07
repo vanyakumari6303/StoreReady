@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { 
   fetchCustomerProfile, 
+  updateCustomerProfile,
   fetchAddresses, 
   createAddress, 
   deleteAddress,
@@ -26,6 +27,7 @@ import {
   removeFromWishlist
 } from "@/lib/api/storefront";
 import { fetchCustomerOrders, fetchCustomerOrderDetails } from "@/lib/api/customer-portal";
+import { sendPhoneOtp, verifyPhoneOtp } from "@/lib/auth/sms-auth-service";
 import { StorefrontAddressOut, StorefrontProductOut, SalesOrder } from "@/types/api";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { formatCurrency } from "@/lib/utils/currency";
@@ -56,6 +58,17 @@ export default function AccountDashboardPage() {
   const [state, setState] = useState("");
   const [postalCode, setPostalCode] = useState("");
 
+  // Profile inline editing & phone verification
+  const [isEditing, setIsEditing] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [verificationSent, setVerificationSent] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [verifying, setVerifying] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
   const loadAccountData = async () => {
     const token = getStoredCustomerToken();
     if (!token) {
@@ -76,8 +89,98 @@ export default function AccountDashboardPage() {
       setAddresses(addrs);
       setWishlist(wish);
       setOrders(ords);
+
+      // Initialize edit fields
+      setEditName(prof?.full_name || "");
+      setEditPhone(prof?.phone || "");
     } catch (e) {
       console.error("Account page load failed:", e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleStartEdit = () => {
+    setEditName(profile?.full_name || "");
+    setEditPhone(profile?.phone || "");
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setVerificationSent(false);
+    setIsEditing(true);
+  };
+
+  const handleCancelEdit = () => {
+    setIsEditing(false);
+    setVerificationSent(false);
+    setOtpCode("");
+    setErrorMsg(null);
+    setSuccessMsg(null);
+  };
+
+  const handleSendOtp = async () => {
+    if (!editPhone.trim()) {
+      setErrorMsg("Please enter a valid phone number.");
+      return;
+    }
+    setSendingOtp(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await sendPhoneOtp(editPhone.trim());
+      setVerificationSent(true);
+      setSuccessMsg("Verification code sent to your phone number!");
+    } catch (err: any) {
+      setErrorMsg(err.message || "Failed to send verification code. Please check the number.");
+    } finally {
+      setSendingOtp(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!otpCode.trim()) {
+      setErrorMsg("Please enter the verification code.");
+      return;
+    }
+    setVerifying(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await verifyPhoneOtp(editPhone.trim(), otpCode.trim());
+      setVerificationSent(false);
+      setOtpCode("");
+      setSuccessMsg("Phone number verified successfully!");
+      // Automatically refresh profile info from backend to get updated phone
+      const freshProf = await fetchCustomerProfile();
+      setProfile(freshProf);
+      setEditPhone(freshProf?.phone || "");
+    } catch (err: any) {
+      setErrorMsg(err.message || "Invalid or expired verification code.");
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    if (!editName.trim()) {
+      setErrorMsg("Name cannot be empty.");
+      return;
+    }
+    // If phone changed and wasn't verified, warn user
+    if (editPhone.trim() !== (profile?.phone || "") && editPhone.trim() !== "") {
+      setErrorMsg("You modified your phone number. Please verify it first or clear it.");
+      return;
+    }
+
+    setLoading(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      const updated = await updateCustomerProfile({ full_name: editName.trim() });
+      setProfile(updated);
+      setIsEditing(false);
+      setSuccessMsg("Profile details updated successfully!");
+    } catch (err: any) {
+      setErrorMsg(err.message || "Failed to save profile changes.");
     } finally {
       setLoading(false);
     }
@@ -198,7 +301,7 @@ export default function AccountDashboardPage() {
       <div className="md:col-span-1 space-y-6">
         <div className="bg-white border border-zinc-200 p-6 rounded-3xl space-y-4">
           <div className="flex items-center gap-3 pb-4 border-b border-zinc-100">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-primary flex items-center justify-center">
+            <div className="w-12 h-12 rounded-2xl bg-[#EBFBF6] border border-[#A7F0DD] text-primary flex items-center justify-center">
               <User className="w-6 h-6" />
             </div>
             <div>
@@ -242,34 +345,158 @@ export default function AccountDashboardPage() {
         {/* ── PROFILE DETAILS TAB ──────────────────────────────────────────── */}
         {activeTab === "profile" && (
           <div className="bg-white border border-zinc-200 p-8 rounded-3xl space-y-6">
-            <h3 className="text-xl font-black text-zinc-950">Profile Details</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm font-semibold">
-              <div className="flex items-center gap-3 p-4 bg-zinc-50 rounded-2xl">
-                <User className="w-5 h-5 text-zinc-400" />
-                <div>
-                  <span className="text-[10px] text-zinc-450 uppercase block">Full Name</span>
-                  <span className="text-zinc-800 font-extrabold">{profile?.full_name}</span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 p-4 bg-zinc-50 rounded-2xl">
-                <Mail className="w-5 h-5 text-zinc-400" />
-                <div>
-                  <span className="text-[10px] text-zinc-450 uppercase block">Email Address</span>
-                  <span className="text-zinc-800 font-extrabold">{profile?.email}</span>
-                </div>
-              </div>
-
-              {profile?.phone && (
-                <div className="flex items-center gap-3 p-4 bg-zinc-50 rounded-2xl">
-                  <Phone className="w-5 h-5 text-zinc-400" />
-                  <div>
-                    <span className="text-[10px] text-zinc-450 uppercase block">Phone Contact</span>
-                    <span className="text-zinc-800 font-extrabold">{profile.phone}</span>
-                  </div>
-                </div>
+            <div className="flex justify-between items-center pb-2 border-b border-zinc-100">
+              <h3 className="text-xl font-black text-zinc-950">Profile Details</h3>
+              {!isEditing && (
+                <button
+                  onClick={handleStartEdit}
+                  className="px-4 py-2 bg-zinc-900 text-white font-bold rounded-xl text-xs shadow-sm hover:bg-zinc-800 transition-colors"
+                >
+                  Edit Profile
+                </button>
               )}
             </div>
+
+            {errorMsg && (
+              <div className="p-4 bg-rose-50 text-rose-700 text-xs font-bold rounded-xl border border-rose-100">
+                {errorMsg}
+              </div>
+            )}
+
+            {successMsg && (
+              <div className="p-4 bg-emerald-50 text-emerald-700 text-xs font-bold rounded-xl border border-emerald-100">
+                {successMsg}
+              </div>
+            )}
+
+            {isEditing ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm font-semibold">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider block">Full Name</label>
+                    <input
+                      type="text"
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className="w-full bg-zinc-50 border border-zinc-200 rounded-xl py-3 px-4 text-sm focus:outline-none focus:ring-1 focus:ring-primary font-bold text-zinc-800"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider block">Email Address</label>
+                    <input
+                      type="email"
+                      disabled
+                      value={profile?.email || ""}
+                      className="w-full bg-zinc-100 border border-zinc-150 rounded-xl py-3 px-4 text-sm text-zinc-400 cursor-not-allowed font-bold"
+                      title="Email address cannot be changed."
+                    />
+                  </div>
+
+                  <div className="space-y-1 sm:col-span-2">
+                    <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider block">Phone Contact</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="tel"
+                        placeholder="e.g. +919876543210"
+                        value={editPhone}
+                        onChange={(e) => {
+                          setEditPhone(e.target.value);
+                          setVerificationSent(false);
+                        }}
+                        className="flex-grow bg-zinc-50 border border-zinc-200 rounded-xl py-3 px-4 text-sm focus:outline-none focus:ring-1 focus:ring-primary font-bold text-zinc-800"
+                      />
+                      {editPhone.trim() !== (profile?.phone || "") && editPhone.trim() !== "" && !verificationSent && (
+                        <button
+                          type="button"
+                          disabled={sendingOtp}
+                          onClick={handleSendOtp}
+                          className="px-4 py-2 bg-primary text-white text-xs font-extrabold rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50 flex-shrink-0"
+                        >
+                          {sendingOtp ? "Sending..." : "Verify Phone"}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {verificationSent && (
+                    <div className="p-4 bg-zinc-50 rounded-2xl border border-zinc-150 sm:col-span-2 space-y-3">
+                      <span className="text-xs font-bold text-zinc-700 block">Enter the 6-digit OTP code sent to {editPhone}:</span>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          maxLength={6}
+                          placeholder="000000"
+                          value={otpCode}
+                          onChange={(e) => setOtpCode(e.target.value)}
+                          className="bg-white border border-zinc-200 rounded-xl py-2.5 px-4 text-sm focus:outline-none focus:ring-1 focus:ring-primary text-center font-bold font-mono tracking-widest w-32"
+                        />
+                        <button
+                          type="button"
+                          disabled={verifying}
+                          onClick={handleVerifyOtp}
+                          className="px-4 py-2 bg-primary text-white text-xs font-extrabold rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
+                        >
+                          {verifying ? "Verifying..." : "Confirm Verification"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex gap-3 justify-end pt-4 border-t border-zinc-100">
+                  <button
+                    onClick={handleCancelEdit}
+                    className="px-4 py-2 border border-zinc-200 text-zinc-700 rounded-xl text-xs font-semibold hover:bg-zinc-50 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleSaveProfile}
+                    className="px-5 py-2 bg-primary text-white rounded-xl text-xs font-extrabold shadow-sm hover:opacity-95 transition-opacity"
+                  >
+                    Save Profile
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm font-semibold">
+                <div className="flex items-center gap-3 p-4 bg-zinc-50 rounded-2xl">
+                  <User className="w-5 h-5 text-zinc-400" />
+                  <div>
+                    <span className="text-[10px] text-zinc-450 uppercase block">Full Name</span>
+                    <span className="text-zinc-800 font-extrabold">{profile?.full_name}</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 p-4 bg-zinc-50 rounded-2xl">
+                  <Mail className="w-5 h-5 text-zinc-400" />
+                  <div>
+                    <span className="text-[10px] text-zinc-450 uppercase block">Email Address</span>
+                    <span className="text-zinc-800 font-extrabold">{profile?.email}</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 p-4 bg-zinc-50 rounded-2xl sm:col-span-2">
+                  <Phone className="w-5 h-5 text-zinc-400" />
+                  <div className="flex-grow flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] text-zinc-450 uppercase block">Phone Contact</span>
+                      <span className="text-zinc-800 font-extrabold">{profile?.phone || "No phone linked"}</span>
+                    </div>
+                    {profile?.phone ? (
+                      <span className="bg-emerald-50 text-emerald-700 text-[9px] font-black uppercase px-2 py-0.5 rounded-full border border-emerald-100">
+                        Verified
+                      </span>
+                    ) : (
+                      <span className="bg-zinc-100 text-zinc-500 text-[9px] font-black uppercase px-2 py-0.5 rounded-full">
+                        Not Linked
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -499,7 +726,9 @@ export default function AccountDashboardPage() {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {wishlist.map((prod) => {
-                  const img = getProductImage(prod.name, prod.category);
+                  const rawImg = prod.image_url;
+                  const isReliable = rawImg && !rawImg.includes("wikimedia.org") && !rawImg.includes("loremflickr.com");
+                  const img = isReliable ? rawImg : getProductImage(prod.name, prod.category);
                   return (
                     <div key={prod.id} className="p-3 border border-zinc-150 rounded-2xl bg-white flex gap-4 items-center">
                       <div className="relative h-16 w-16 bg-zinc-50 rounded-xl overflow-hidden flex-shrink-0">

@@ -18,7 +18,7 @@ export default function LoadingSpinner({
   return (
     <div className={`flex items-center justify-center ${className}`}>
       <div
-        className={`${sizeClasses[size]} rounded-full border-t-indigo-600 border-r-indigo-600 border-b-transparent border-l-transparent animate-spin`}
+        className={`${sizeClasses[size]} rounded-full border-t-[#345C32] border-r-[#345C32] border-b-transparent border-l-transparent animate-spin`}
         role="status"
         aria-label="loading"
       >

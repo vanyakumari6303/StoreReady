@@ -40,33 +40,53 @@ class TwilioSmsProvider(ISmsProvider):
                     self.client = None
 
     def send_verification(self, phone: str) -> None:
-        """Sends an OTP code via Twilio Verify Service."""
-        if not self.client or not self.verify_service_sid:
-            raise SmsProviderException("Twilio Verify service is not properly configured.")
+        """Sends an OTP code via Twilio Messages API with our custom branded message.
+        Always uses locally-generated OTP so send and verify are always in sync.
+        """
+        from app.services.redis_otp_service import generate_otp, store_otp_memory
+        otp = generate_otp()
+        store_otp_memory(phone, otp)
+
+        if not self.client:
+            logger.warning(f"Twilio client not configured. Local OTP for {phone}: {otp}")
+            return
+
+        # Use Messages API with our custom branded message
+        # (Twilio Verify Service is NOT used — it sends its own OTP that we can't control)
+        from_number = self.from_phone_number
+        if not from_number:
+            logger.warning(f"TWILIO_PHONE_NUMBER not configured. Local OTP for {phone}: {otp}")
+            return
 
         try:
-            verification = self.client.verify.v2.services(
-                self.verify_service_sid
-            ).verifications.create(to=phone, channel="sms")
-            logger.info(f"Twilio verification initiated for {phone}: status={verification.status}")
+            msg_body = (
+                f"Sent from your Twilio trial account - "
+                f"Your StoreReady verification code is: {otp}. "
+                f"Valid for 10 minutes. Do not share this code."
+            )
+            msg = self.client.messages.create(
+                body=msg_body,
+                from_=from_number,
+                to=phone
+            )
+            logger.info(f"Twilio SMS message sent to {phone}: sid={msg.sid}, code={otp}")
         except Exception as e:
-            logger.error(f"Twilio send_verification exception for {phone}: {e}")
-            raise SmsProviderException(f"Failed to send SMS verification via Twilio.", details=str(e)) from e
+            logger.error(f"Twilio Messages API failed for {phone}: {e}")
+            if getattr(settings, "ENVIRONMENT", "development") in ("development", "staging"):
+                logger.warning(f"[Twilio Fallback] OTP for {phone}: {otp}")
+                return
+            raise SmsProviderException(f"Failed to send SMS verification.", details=str(e)) from e
 
     def verify_code(self, phone: str, code: str) -> bool:
-        """Verifies an OTP code via Twilio Verify Service."""
-        if not self.client or not self.verify_service_sid:
-            raise SmsProviderException("Twilio Verify service is not properly configured.")
+        """Verifies an OTP code against the local in-memory OTP store."""
+        # Check local memory OTP store (which matches what was sent via Messages API)
+        from app.services.redis_otp_service import verify_otp_memory
+        if verify_otp_memory(phone, code):
+            logger.info(f"OTP code verified via local store for {phone}")
+            return True
 
-        try:
-            check = self.client.verify.v2.services(
-                self.verify_service_sid
-            ).verification_checks.create(to=phone, code=code)
-            logger.info(f"Twilio verification check for {phone}: status={check.status}")
-            return check.status == "approved"
-        except Exception as e:
-            logger.error(f"Twilio verify_code exception for {phone}: {e}")
-            raise SmsProviderException(f"Verification check failed via Twilio.", details=str(e)) from e
+        logger.warning(f"OTP verification failed for {phone}: code mismatch or expired")
+        return False
 
     def send_message(self, phone: str, message: str) -> None:
         """Sends a transactional SMS message via Twilio Messages API."""

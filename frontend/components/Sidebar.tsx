@@ -18,7 +18,14 @@ import {
   Store,
   Ticket,
   Globe,
+  Receipt,
+  Warehouse,
+  Wallet,
+  HeartHandshake,
   ExternalLink,
+  Wand2,
+  FileText,
+  ShieldCheck,
 } from "lucide-react";
 import { getStoredAdminTenantId } from "@/lib/auth/auth";
 
@@ -39,12 +46,19 @@ export default function Sidebar({
 
   const menuItems = [
     { name: "Dashboard",           href: "/dashboard",     icon: LayoutDashboard },
-    { name: "Analytics & Reports", href: "/analytics",     icon: BarChart3 },
-    { name: "Promotions Engine",   href: "/promotions",    icon: Ticket },
-    { name: "Inventory",           href: "/inventory",     icon: Package },
+    { name: "Launch Wizard",       href: "/setup-store",   icon: Wand2 },
+    { name: "POS Terminal",        href: "/pos",           icon: Receipt },
     { name: "Orders",              href: "/orders",        icon: ShoppingCart },
-    { name: "Customers",           href: "/customers",     icon: Users },
+    { name: "Inventory",           href: "/inventory",     icon: Package },
+    { name: "Procurement",         href: "/procurement",   icon: Warehouse },
     { name: "Suppliers",           href: "/suppliers",     icon: Truck },
+    { name: "Customers",           href: "/customers",     icon: Users },
+    { name: "CRM & Loyalty",       href: "/crm",           icon: HeartHandshake },
+    { name: "Promotions Engine",   href: "/promotions",    icon: Ticket },
+    { name: "Analytics",           href: "/analytics",     icon: BarChart3 },
+    { name: "BI Reports",          href: "/reports",       icon: FileText },
+    { name: "Finance & Accounting",href: "/finance",       icon: Wallet },
+    { name: "System Admin",        href: "/admin",         icon: ShieldCheck },
     { name: "Notifications",       href: "/notifications", icon: Bell },
     { name: "Settings",            href: "/settings",      icon: Settings },
   ];

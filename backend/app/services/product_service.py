@@ -5,18 +5,25 @@ from fastapi import HTTPException, status
 from app.models.product import Product
 from app.schemas.product import ProductCreate, ProductUpdate
 from app.services.audit_log_service import create_audit_log
+from app.services.image_search_service import search_product_image
 
 
 async def create_product(
     db: AsyncSession, tenant_id: uuid.UUID, data: ProductCreate, user_id: uuid.UUID
 ) -> Product:
+    image_url = data.image_url
+    if not image_url or not str(image_url).strip():
+        image_url = await search_product_image(
+            name=data.name, category=data.category, description=data.description
+        )
+
     product = Product(
         tenant_id=tenant_id,
         name=data.name,
         description=data.description,
         price=data.price,
         stock_quantity=data.stock_quantity,
-        image_url=data.image_url,
+        image_url=image_url,
         category=data.category,
         supplier_id=data.supplier_id,
     )
@@ -87,6 +94,11 @@ async def update_product(
     update_data = data.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(product, field, value)
+
+    if not product.image_url or not str(product.image_url).strip():
+        product.image_url = await search_product_image(
+            name=product.name, category=product.category, description=product.description
+        )
         
     await db.flush()
 

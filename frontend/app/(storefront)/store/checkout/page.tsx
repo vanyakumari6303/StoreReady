@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -16,9 +16,10 @@ import {
   Building,
 } from "lucide-react";
 import { checkoutCart, checkoutCartGuest, storefrontApi, getStorefrontAddresses } from "@/lib/api/client";
-import { StorefrontAddressOut } from "@/lib/api/storefront";
-import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-import { toast } from "sonner";
+import { StorefrontAddressOut } from "@/types/api";
+import LoadingSpinner from "@/components/LoadingSpinner";
+import { useToast } from "@/components/ui/Toast";
+import { getStoredCustomerToken } from "@/lib/auth/auth";
 
 // Simple UUID generator
 const uuid = () => Math.random().toString(36).substring(2, 15);
@@ -29,9 +30,14 @@ declare global {
   }
 }
 
-export default function CheckoutPage() {
+function CheckoutContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { toast: showToast } = useToast();
+  const toast = {
+    error: (msg: string) => showToast(msg, "error"),
+    success: (msg: string) => showToast(msg, "success"),
+  };
   
   const [loading, setLoading] = useState(true);
   const [processingPayment, setProcessingPayment] = useState(false);
@@ -81,7 +87,7 @@ export default function CheckoutPage() {
   const loadCheckoutData = useCallback(async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem("storeready_customer_token");
+      const token = getStoredCustomerToken();
       const activeSession = !!token;
       setIsLoggedIn(activeSession);
 
@@ -91,17 +97,26 @@ export default function CheckoutPage() {
             storefrontApi.get("/storefront/cart"),
             getStorefrontAddresses(),
           ]);
-          
-          setCartItems(cartData.data.items.map((i: any) => ({
+
+          const items = cartData.data.items.map((i: any) => ({
             productId: i.product_id,
             name: i.product_name,
             price: Number(i.unit_price),
             quantity: i.quantity
-          })));
+          }));
+
+          if (items.length === 0) {
+            // Nothing to checkout — bounce user back to cart page
+            toast.error("Your cart is empty. Add products before checking out.");
+            router.replace("/store/cart");
+            return;
+          }
+
+          setCartItems(items);
           setSubtotal(Number(cartData.data.subtotal));
           setAddresses(addrData);
 
-          const defaultAddr = addrData.find(a => a.is_default) || addrData[0];
+          const defaultAddr = addrData.find((a: any) => a.is_default) || addrData[0];
           if (defaultAddr) {
             setSelectedAddressId(defaultAddr.id);
             setFullName(defaultAddr.full_name);
@@ -120,6 +135,11 @@ export default function CheckoutPage() {
         // Guest local storage cart
         try {
           const guestItems = JSON.parse(localStorage.getItem("storeready_storefront_cart_v1") || "[]");
+          if (guestItems.length === 0) {
+            toast.error("Your cart is empty. Add products before checking out.");
+            router.replace("/store/cart");
+            return;
+          }
           setCartItems(guestItems);
           setSubtotal(guestItems.reduce((sum: number, item: any) => sum + item.price * item.quantity, 0));
         } catch (e) {}
@@ -129,7 +149,7 @@ export default function CheckoutPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     loadCheckoutData();
@@ -189,13 +209,15 @@ export default function CheckoutPage() {
         response = await checkoutCartGuest(payload);
       }
       
-      setCreatedOrderId(response.data.order_id);
-      setCreatedOrderNumber(response.data.order_number);
-      setCreatedRazorpayOrderId(response.data.razorpay_order_id);
-      setRazorpayKeyId(response.data.razorpay_key_id);
+      const checkoutData = response?.data || response;
+      
+      setCreatedOrderId(checkoutData.order_id);
+      setCreatedOrderNumber(checkoutData.order_number);
+      setCreatedRazorpayOrderId(checkoutData.razorpay_order_id);
+      setRazorpayKeyId(checkoutData.razorpay_key_id);
 
       // Open Razorpay checkout
-      openRazorpayCheckout(response.data);
+      openRazorpayCheckout(checkoutData);
     } catch (err: any) {
       console.error("Checkout failed:", err);
       toast.error(err.response?.data?.detail || "Checkout failed. Stock might be insufficient.");
@@ -205,6 +227,16 @@ export default function CheckoutPage() {
   };
 
   const openRazorpayCheckout = (checkoutData: any) => {
+    if (checkoutData.razorpay_order_id && checkoutData.razorpay_order_id.startsWith("order_mock_")) {
+      console.log("Mock Razorpay order detected. Simulating payment success...");
+      handlePaymentSuccess({
+        razorpay_order_id: checkoutData.razorpay_order_id,
+        razorpay_payment_id: "pay_mock_" + uuid(),
+        razorpay_signature: "sig_mock_" + uuid()
+      }, checkoutData);
+      return;
+    }
+
     const options = {
       key: checkoutData.razorpay_key_id,
       amount: Math.round(checkoutData.amount * 100), // Convert to paise
@@ -213,11 +245,11 @@ export default function CheckoutPage() {
       description: `Order ${checkoutData.order_number}`,
       order_id: checkoutData.razorpay_order_id,
       handler: (response: any) => {
-        handlePaymentSuccess(response);
+        handlePaymentSuccess(response, checkoutData);
       },
       modal: {
         ondismiss: () => {
-          handlePaymentDismissed();
+          handlePaymentDismissed(checkoutData);
         },
       },
       theme: {
@@ -234,12 +266,12 @@ export default function CheckoutPage() {
     rzp.open();
   };
 
-  const handlePaymentSuccess = async (response: any) => {
+  const handlePaymentSuccess = async (response: any, checkoutData: any) => {
     setProcessingPayment(true);
     
     try {
       await storefrontApi.post("/storefront/checkout/verify", {
-        razorpay_order_id: createdRazorpayOrderId,
+        razorpay_order_id: response.razorpay_order_id || checkoutData.razorpay_order_id,
         razorpay_payment_id: response.razorpay_payment_id,
         razorpay_signature: response.razorpay_signature,
       });
@@ -251,19 +283,20 @@ export default function CheckoutPage() {
       }
 
       toast.success("Payment successful!");
-      router.push(`/store/checkout/success?order_number=${createdOrderNumber}`);
+      router.push(`/store/checkout/success?order_number=${checkoutData.order_number}`);
     } catch (e) {
       console.error("Payment verification failed:", e);
       toast.error("Payment verification failed on server.");
-      router.push(`/store/checkout/failure?order_number=${createdOrderNumber}`);
+      router.push(`/store/checkout/failure?order_number=${checkoutData.order_number}`);
     } finally {
       setProcessingPayment(false);
     }
   };
 
-  const handlePaymentDismissed = () => {
+  const handlePaymentDismissed = (checkoutData?: any) => {
     toast.error("Payment was cancelled or timed out.");
-    router.push(`/store/checkout/failure?order_number=${createdOrderNumber}`);
+    const orderNum = checkoutData?.order_number || createdOrderNumber;
+    router.push(`/store/checkout/failure?order_number=${orderNum}`);
   };
 
   // Check for success/failure from URL params (for page refreshes)
@@ -310,7 +343,7 @@ export default function CheckoutPage() {
                     type="button"
                     key={addr.id}
                     onClick={() => handleAddressSelect(addr.id)}
-                    className={`p-4 border rounded-2xl text-left transition-all flex flex-col justify-between h-28 ${selectedAddressId === addr.id ? "border-primary bg-indigo-50/10" : "border-zinc-200 bg-white hover:border-zinc-300"}`}
+                    className={`p-4 border rounded-2xl text-left transition-all flex flex-col justify-between h-28 ${selectedAddressId === addr.id ? "border-primary bg-[#EBFBF6]" : "border-zinc-200 bg-white hover:border-zinc-300"}`}
                   >
                     <div>
                       <span className="font-extrabold text-sm block text-zinc-900 line-clamp-1">{addr.full_name}</span>
@@ -474,5 +507,13 @@ export default function CheckoutPage() {
         </div>
       </form>
     </div>
+  );
+}
+
+export default function CheckoutPage() {
+  return (
+    <Suspense fallback={<div className="flex items-center justify-center min-h-[400px]"><LoadingSpinner size="lg" /></div>}>
+      <CheckoutContent />
+    </Suspense>
   );
 }

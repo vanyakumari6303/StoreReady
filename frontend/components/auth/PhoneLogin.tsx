@@ -5,6 +5,7 @@ import { Phone, ArrowRight, CheckCircle2, AlertCircle, Loader2, Sparkles, KeyRou
 import { sendPhoneOtp, verifyPhoneOtp } from "@/lib/auth/sms-auth-service";
 import { storeAdminSession, storeCustomerSession, getStoredAdminTenantId } from "@/lib/auth/auth";
 import { useRouter, usePathname } from "next/navigation";
+import { useAuth } from "@/lib/auth/auth-context";
 
 interface PhoneLoginProps {
   onSuccess?: () => void;
@@ -13,6 +14,7 @@ interface PhoneLoginProps {
 export default function PhoneLogin({ onSuccess }: PhoneLoginProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const { loginWithPhone } = useAuth();
   const [step, setStep] = useState<"phone" | "otp">("phone");
   const [phone, setPhone] = useState("");
   const [otpArray, setOtpArray] = useState<string[]>(Array(6).fill(""));
@@ -88,11 +90,10 @@ export default function PhoneLogin({ onSuccess }: PhoneLoginProps) {
 
     try {
       const activeTenant = getActiveTenantId();
-      const res = await verifyPhoneOtp(phone, otpCode, activeTenant);
-
-      // Save credentials. If scope is customer, store customer session; else admin session
       const isCustomerScope = pathname.includes("/store");
+
       if (isCustomerScope) {
+        const res = await verifyPhoneOtp(phone, otpCode, activeTenant);
         storeCustomerSession(
           res.access_token,
           res.refresh_token || "",
@@ -100,7 +101,7 @@ export default function PhoneLogin({ onSuccess }: PhoneLoginProps) {
           res.user.id
         );
       } else {
-        storeAdminSession(res.access_token, res.refresh_token, res.user.tenant_id);
+        await loginWithPhone(phone, otpCode, activeTenant);
       }
 
       if (onSuccess) {

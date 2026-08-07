@@ -1,7 +1,13 @@
+import { getStoredCustomerToken, getStoredCustomerTenantId } from "./auth";
+
 function getApiUrl(): string {
   if (typeof window !== "undefined") {
-    return localStorage.getItem("STOREREADY_ADMIN_API_URL") || process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api/v1";
+    // Use relative path in browser → goes through Next.js proxy (no CORS)
+    const override = localStorage.getItem("STOREREADY_ADMIN_API_URL");
+    if (override) return override;
+    return "/api/v1";
   }
+  // Server-side: use absolute URL (server-to-server, no CORS)
   return process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api/v1";
 }
 
@@ -30,13 +36,20 @@ export async function sendPhoneOtp(phone: string, tenantId?: string, isCustomer?
     "Content-Type": "application/json",
   };
 
-  if (tenantId) {
-    headers["X-Tenant-ID"] = tenantId;
+  // Use explicitly provided tenant ID, else fall back to stored customer tenant
+  const resolvedTenantId = tenantId || getStoredCustomerTenantId();
+  if (resolvedTenantId) {
+    headers["X-Tenant-ID"] = resolvedTenantId;
+  }
+
+  const customerToken = getStoredCustomerToken();
+  if (customerToken) {
+    headers["Authorization"] = `Bearer ${customerToken}`;
   }
 
   // Auto-detect storefront context if parameter is omitted
-  const customerMode = isCustomer !== undefined 
-    ? isCustomer 
+  const customerMode = isCustomer !== undefined
+    ? isCustomer
     : (typeof window !== "undefined" && window.location.pathname.includes("/store"));
 
   const path = customerMode ? "/storefront/auth/send-otp" : "/auth/send-otp";
@@ -62,13 +75,20 @@ export async function verifyPhoneOtp(phone: string, otp: string, tenantId?: stri
     "Content-Type": "application/json",
   };
 
-  if (tenantId) {
-    headers["X-Tenant-ID"] = tenantId;
+  // Use explicitly provided tenant ID, else fall back to stored customer tenant
+  const resolvedTenantId = tenantId || getStoredCustomerTenantId();
+  if (resolvedTenantId) {
+    headers["X-Tenant-ID"] = resolvedTenantId;
+  }
+
+  const customerToken = getStoredCustomerToken();
+  if (customerToken) {
+    headers["Authorization"] = `Bearer ${customerToken}`;
   }
 
   // Auto-detect storefront context if parameter is omitted
-  const customerMode = isCustomer !== undefined 
-    ? isCustomer 
+  const customerMode = isCustomer !== undefined
+    ? isCustomer
     : (typeof window !== "undefined" && window.location.pathname.includes("/store"));
 
   const path = customerMode ? "/storefront/auth/verify-otp" : "/auth/verify-otp";

@@ -87,12 +87,12 @@ export default function FinanceOverviewPage() {
       <PageHeader title="Finance & Accounting Ledger" subtitle="General Ledger bookkeeping source of truth" />
 
       {/* Period Locking control */}
-      <div className="p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex items-center justify-between">
+      <div className="p-5 rounded-2xl border border-[#E4E8E3] bg-white flex items-center justify-between shadow-sm">
         <div>
-          <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-50">
+          <h3 className="text-sm font-extrabold text-[#1E1E1E]">
             {period ? `Active Accounting Period: ${period.periodCode}` : "Period Closed/Locked"}
           </h3>
-          <p className="text-xs text-zinc-400 mt-1">
+          <p className="text-xs text-[#5F6368] font-semibold mt-1">
             {period ? `Accounting journals allowed. Current status: ${period.status.toUpperCase()}` : "Open financial quarter to accept journal entries."}
           </p>
         </div>
@@ -100,14 +100,14 @@ export default function FinanceOverviewPage() {
           {period ? (
             <button
               onClick={handleLockPeriod}
-              className="px-4 py-2.5 bg-zinc-900 text-white dark:bg-zinc-800 rounded-xl text-xs font-semibold hover:bg-zinc-800"
+              className="px-4 py-2.5 bg-[#F7F9F7] border border-[#E4E8E3] text-[#1E1E1E] rounded-xl text-xs font-bold hover:bg-zinc-100 transition-all cursor-pointer"
             >
               Lock Fiscal Period (Safeguard journals)
             </button>
           ) : (
             <button
               onClick={handleOpenPeriod}
-              className="px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-xs font-semibold hover:bg-indigo-700"
+              className="px-4 py-2.5 bg-[#345C32] hover:bg-[#284926] text-white rounded-xl text-xs font-bold shadow-sm transition-all cursor-pointer"
             >
               Open 2026-Q3 Quarter Period
             </button>
@@ -117,8 +117,8 @@ export default function FinanceOverviewPage() {
 
       {trial && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <StatCard title="Total Debit Balance" value={`₹${trial.totalDebit.toLocaleString()}`} icon="Dr" color="emerald" />
-          <StatCard title="Total Credit Balance" value={`₹${trial.totalCredit.toLocaleString()}`} icon="Cr" color="purple" />
+          <StatCard title="Total Debit Balance" value={`₹${trial.totalDebit.toLocaleString()}`} icon="Dr" color="#345C32" />
+          <StatCard title="Total Credit Balance" value={`₹${trial.totalCredit.toLocaleString()}`} icon="Cr" color="#345C32" />
         </div>
       )}
 
@@ -128,11 +128,11 @@ export default function FinanceOverviewPage() {
           <Link
             key={p.title}
             href={p.href}
-            className="p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-indigo-300 hover:shadow-lg transition-all"
+            className="p-5 rounded-2xl border border-[#E4E8E3] bg-white hover:border-[#345C32] hover:shadow-md transition-all group"
           >
             <div className="text-2xl mb-2">{p.icon}</div>
-            <h4 className="text-sm font-bold text-zinc-900 dark:text-zinc-50">{p.title}</h4>
-            <p className="text-xs text-zinc-400 mt-1">{p.desc}</p>
+            <h4 className="text-sm font-extrabold text-[#1E1E1E] group-hover:text-[#345C32] transition-colors">{p.title}</h4>
+            <p className="text-xs text-[#5F6368] font-semibold mt-1 leading-relaxed">{p.desc}</p>
           </Link>
         ))}
       </div>

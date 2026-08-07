@@ -23,22 +23,25 @@ reusable_oauth2 = OAuth2PasswordBearer(
 
 
 async def get_current_tenant(
-    x_tenant_id: str = Header(..., alias="X-Tenant-ID"),
+    x_tenant_id: str | None = Header(None, alias="X-Tenant-ID"),
     db: AsyncSession = Depends(get_db)
 ) -> Tenant:
     """
     Dependency that extracts the tenant ID from the X-Tenant-ID header,
-    verifies it exists and is active in the database.
+    or falls back to the first active tenant in the database for storefront endpoints.
     """
-    try:
-        tenant_uuid = uuid.UUID(x_tenant_id)
-    except ValueError:
-        raise TenantNotFoundException(
-            "Invalid X-Tenant-ID header format. Must be a valid UUID."
-        )
+    tenant = None
+    if x_tenant_id:
+        try:
+            tenant_uuid = uuid.UUID(x_tenant_id)
+            result = await db.execute(select(Tenant).where(Tenant.id == tenant_uuid))
+            tenant = result.scalar_one_or_none()
+        except ValueError:
+            pass
 
-    result = await db.execute(select(Tenant).where(Tenant.id == tenant_uuid))
-    tenant = result.scalar_one_or_none()
+    if not tenant:
+        result = await db.execute(select(Tenant).where(Tenant.is_active == True).order_by(Tenant.created_at.asc()).limit(1))
+        tenant = result.scalar_one_or_none()
 
     if not tenant:
         raise TenantNotFoundException("Tenant not found.")

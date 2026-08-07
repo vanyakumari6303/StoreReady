@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Store, Key, Mail, Database, AlertCircle } from "lucide-react";
 import { useAuth } from "@/lib/auth/auth-context";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import { GoogleLogin, CredentialResponse } from "@react-oauth/google";
+import { api } from "@/lib/api/client";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -50,6 +52,43 @@ export default function LoginPage() {
         e.response?.data?.detail ||
         e.message ||
         "Authentication failed. Please verify credentials and Tenant ID."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async (credentialResponse: CredentialResponse) => {
+    if (!tenantId.trim()) {
+      setError("X-Tenant-ID is required to locate your database context.");
+      return;
+    }
+    if (!credentialResponse.credential) {
+      setError("Google sign-in failed: no credential received.");
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    setExpiredMsg(false);
+
+    try {
+      const res = await api.post<{ access_token: string; refresh_token: string }>(
+        "/auth/google/login",
+        { credential: credentialResponse.credential },
+        { headers: { "X-Tenant-ID": tenantId.trim() } }
+      );
+      const { access_token, refresh_token } = res.data;
+      localStorage.setItem("storeready_token", access_token);
+      localStorage.setItem("storeready_refresh_token", refresh_token);
+      localStorage.setItem("storeready_tenant_id", tenantId.trim());
+      router.refresh();
+    } catch (err) {
+      console.error(err);
+      const e = err as { response?: { data?: { detail?: string } }; message?: string };
+      setError(
+        e.response?.data?.detail ||
+        e.message ||
+        "Google sign-in failed. Please verify Tenant ID and try again."
       );
     } finally {
       setLoading(false);
@@ -233,6 +272,28 @@ export default function LoginPage() {
               />
             </div>
           </div>
+
+          {/* Google OAuth Divider */}
+          <div className="relative my-4">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t" style={{ borderColor: "var(--sr-border)" }} />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="px-2 bg-white dark:bg-zinc-950" style={{ color: "var(--sr-text-muted)" }}>
+                Or continue with
+              </span>
+            </div>
+          </div>
+
+          {/* Google Sign-In Button */}
+          <GoogleLogin
+            onSuccess={handleGoogleLogin}
+            onError={() => setError("Google sign-in was cancelled or failed.")}
+            useOneTap={false}
+            theme="outline"
+            size="large"
+            logo_alignment="left"
+          />
 
           {/* Submit */}
           <button

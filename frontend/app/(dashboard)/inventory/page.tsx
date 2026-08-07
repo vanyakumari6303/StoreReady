@@ -9,6 +9,7 @@ import ProductCreateModal from "@/components/ProductCreateModal";
 import ProductEditModal from "@/components/ProductEditModal";
 import SocialShareModal from "@/components/SocialShareModal";
 import { getCategoryImage } from "@/lib/store-templates/category-images";
+import { getProductImage } from "@/lib/catalog/product-images";
 import { getAllProductImages } from "@/lib/utils/product-images";
 import {
   PageHeader,
@@ -139,7 +140,7 @@ export default function InventoryPage() {
         actions={
           <button
             onClick={() => setIsCreateOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-950 dark:bg-zinc-800 border border-zinc-900 dark:border-zinc-750 text-white text-xs font-bold shadow-lg hover:bg-zinc-900 transition-all"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#345C32] hover:bg-[#284926] text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" /> Add New Product
           </button>
@@ -148,11 +149,7 @@ export default function InventoryPage() {
 
       {/* Control Actions Bar */}
       <div
-        className="flex flex-col sm:flex-row gap-4 justify-between items-center p-4 rounded-xl border"
-        style={{
-          backgroundColor: "var(--sr-surface)",
-          borderColor: "var(--sr-border)",
-        }}
+        className="flex flex-col sm:flex-row gap-4 justify-between items-center p-4 rounded-2xl border bg-white border-[#E4E8E3] shadow-sm"
       >
         <div className="relative w-full sm:max-w-xs">
           <input
@@ -160,7 +157,7 @@ export default function InventoryPage() {
             placeholder="Search products..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full px-4 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-semibold focus:outline-none"
+            className="w-full px-4 py-2 rounded-xl border border-[#E4E8E3] bg-[#F7F9F7] text-xs font-semibold text-[#1E1E1E] placeholder:text-[#9AA0A6] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
           />
         </div>
 
@@ -168,28 +165,28 @@ export default function InventoryPage() {
           <button
             disabled={syncingChannel !== null}
             onClick={() => handleSyncChannel("flavours-of-india", "FlavoursOfIndia")}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-bold text-zinc-650 dark:text-zinc-350 hover:bg-zinc-50 dark:hover:bg-zinc-850 transition-all disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E4E8E3] bg-white text-xs font-bold text-[#345C32] hover:bg-[#F7F9F7] transition-all disabled:opacity-50 cursor-pointer shadow-sm"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${syncingChannel === "FlavoursOfIndia" ? "animate-spin text-emerald-500" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${syncingChannel === "FlavoursOfIndia" ? "animate-spin text-[#9CAC54]" : ""}`} />
             Sync FlavoursOfIndia
           </button>
           <button
             disabled={syncingChannel !== null}
             onClick={() => handleSyncChannel("unity-kart", "UnityKart")}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-bold text-zinc-650 dark:text-zinc-350 hover:bg-zinc-50 dark:hover:bg-zinc-850 transition-all disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E4E8E3] bg-white text-xs font-bold text-[#345C32] hover:bg-[#F7F9F7] transition-all disabled:opacity-50 cursor-pointer shadow-sm"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${syncingChannel === "UnityKart" ? "animate-spin text-indigo-500" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${syncingChannel === "UnityKart" ? "animate-spin text-[#345C32]" : ""}`} />
             Sync UnityKart
           </button>
         </div>
       </div>
 
       {/* Products Table Card */}
-      <div className="rounded-2xl border border-zinc-200 dark:border-zinc-900 bg-white dark:bg-zinc-900 overflow-hidden">
+      <div className="rounded-2xl border border-[#E4E8E3] bg-white overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs font-semibold">
             <thead>
-              <tr className="border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/20 text-zinc-450 text-[10px] uppercase tracking-wider">
+              <tr className="border-b border-[#E4E8E3] bg-[#F7F9F7] text-[#5F6368] text-[10px] uppercase tracking-wider font-extrabold">
                 <th className="py-3 px-6">Product</th>
                 <th className="py-3 px-6">SKU / ID</th>
                 <th className="py-3 px-6">Category</th>
@@ -211,7 +208,7 @@ export default function InventoryPage() {
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center border border-zinc-200 dark:border-zinc-700 flex-shrink-0">
                             <img
-                              src={customImages[product.id] || getCategoryImage(product.category)}
+                              src={customImages[product.id] || product.image_url || getProductImage(product.name, product.category)}
                               alt={product.name}
                               className="w-full h-full object-cover"
                               onError={(e) => {

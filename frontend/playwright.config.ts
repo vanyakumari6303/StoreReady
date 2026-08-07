@@ -9,6 +9,7 @@ export default defineConfig({
   reporter: 'html',
   use: {
     baseURL: 'http://127.0.0.1:3000',
+    headless: false,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     // Increase timeout for page operations
@@ -18,7 +19,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: { ...devices['Desktop Chrome'], headless: false },
     },
     // Firefox disabled in CI due to Windows headless graphics issues
     // Enable locally with: npx playwright test --project=firefox
@@ -39,8 +40,8 @@ export default defineConfig({
       use: { ...devices['iPhone 12'] },
     },
   ],
-webServer: {
-    command: 'node .next/standalone/Desktop/SStoreRReady/frontend/server.js',
+  webServer: {
+    command: 'npm run dev',
     url: 'http://127.0.0.1:3000',
     reuseExistingServer: true,
     timeout: 120000,

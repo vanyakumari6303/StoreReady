@@ -115,11 +115,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   // Phone Login handler
-  const loginWithPhone = async (phone: string, otp: string) => {
+  const loginWithPhone = async (phone: string, otp: string, tenantId?: string) => {
     setLoading(true);
     try {
       const { verifyPhoneOtp } = await import("./sms-auth-service");
-      const activeTenant = getStoredAdminTenantId() || undefined;
+      const activeTenant = tenantId || getStoredAdminTenantId() || undefined;
       const res = await verifyPhoneOtp(phone, otp, activeTenant);
 
       const token = res.access_token;

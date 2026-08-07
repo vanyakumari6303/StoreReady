@@ -82,24 +82,24 @@ export default function StorefrontHomePage() {
   return (
     <div className="space-y-12">
       {/* ── HERO BANNER ────────────────────────────────────────────────────── */}
-      <div className="relative rounded-3xl bg-zinc-900 overflow-hidden h-[300px] sm:h-[400px] flex items-center justify-start p-8 sm:p-16 shadow-lg">
-        <div className="absolute inset-0 bg-gradient-to-r from-black/80 to-transparent z-10"></div>
+      <div className="relative rounded-3xl bg-[#182A17] overflow-hidden h-[300px] sm:h-[400px] flex items-center justify-start p-8 sm:p-16 shadow-lg border border-[#A7F0DD]/20">
+        <div className="absolute inset-0 bg-gradient-to-r from-[#182A17] via-[#345C32]/90 to-transparent z-10"></div>
         <div className="relative z-20 max-w-md space-y-4">
-          <span className="px-3 py-1 bg-white/10 text-white font-extrabold text-[10px] uppercase tracking-widest rounded-full">
-            Special Launch Offers
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 bg-[#EBFBF6] text-[#345C32] border border-[#A7F0DD] font-extrabold text-[10px] uppercase tracking-widest rounded-full shadow-sm">
+            <Sparkles className="w-3 h-3 text-[#9CAC54]" /> Special Launch Offers
           </span>
           <h2 className="text-3xl sm:text-5xl font-black text-white leading-tight">
             Curated Quality For Your Lifestyle
           </h2>
-          <p className="text-zinc-300 text-sm sm:text-base leading-relaxed">
+          <p className="text-emerald-100/90 text-sm sm:text-base leading-relaxed">
             Discover catalog items sourced with care, offering instant shipping, local validation, and COD support.
           </p>
           <div>
             <Link 
               href="/store/products" 
-              className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-bold rounded-xl text-sm shadow-lg shadow-indigo-600/10 hover:opacity-95 transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-[#345C32] hover:bg-[#284926] text-white font-bold rounded-xl text-sm shadow-md transition-all border border-[#A7F0DD]/30 cursor-pointer"
             >
-              Shop Catalog <ChevronRight className="w-4 h-4" />
+              Shop Catalog <ChevronRight className="w-4 h-4 text-[#A7F0DD]" />
             </Link>
           </div>
         </div>
@@ -134,14 +134,16 @@ export default function StorefrontHomePage() {
       <section className="space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-amber-500" />
+            <Sparkles className="w-5 h-5 text-[#9CAC54]" />
             <h3 className="text-xl font-bold tracking-tight text-zinc-900">Featured Products</h3>
           </div>
         </div>
         
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {featured.map((prod) => {
-            const img = getProductImage(prod.name, prod.category);
+            const rawImg = prod.image_url;
+            const isReliable = rawImg && !rawImg.includes("wikimedia.org") && !rawImg.includes("loremflickr.com");
+            const img = isReliable ? rawImg : getProductImage(prod.name, prod.category);
             const prodSlug = `${prod.name.toLowerCase().replace(/ /g, "-")}-${prod.id}`;
             return (
               <div key={prod.id} className="group bg-white border border-zinc-200 rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
@@ -210,13 +212,15 @@ export default function StorefrontHomePage() {
       {/* ── BEST SELLERS ───────────────────────────────────────────────────── */}
       <section className="space-y-6">
         <div className="flex items-center gap-2">
-          <TrendingUp className="w-5 h-5 text-indigo-500" />
+          <TrendingUp className="w-5 h-5 text-[#345C32]" />
           <h3 className="text-xl font-bold tracking-tight text-zinc-900">Best Sellers</h3>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {bestsellers.map((prod) => {
-            const img = getProductImage(prod.name, prod.category);
+            const rawImg = prod.image_url;
+            const isReliable = rawImg && !rawImg.includes("wikimedia.org") && !rawImg.includes("loremflickr.com");
+            const img = isReliable ? rawImg : getProductImage(prod.name, prod.category);
             const prodSlug = `${prod.name.toLowerCase().replace(/ /g, "-")}-${prod.id}`;
             return (
               <div key={prod.id} className="group bg-white border border-zinc-200 rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between">

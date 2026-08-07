@@ -125,7 +125,7 @@ export default function SuppliersPage() {
         actions={
           <button
             onClick={() => setIsCreateOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-950 dark:bg-zinc-800 border border-zinc-900 dark:border-zinc-750 text-white text-xs font-bold shadow-lg hover:bg-zinc-900 transition-all"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#345C32] hover:bg-[#284926] text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" /> Add Vendor
           </button>
@@ -138,13 +138,13 @@ export default function SuppliersPage() {
           label="Total Suppliers"
           value={totalSuppliersCount}
           sub="Registered partner companies"
-          color="var(--sr-primary)"
+          color="#345C32"
         />
         <StatCard
           label="Verified Suppliers"
           value={verifiedCount}
           sub="Passed visual verification"
-          color="var(--sr-success)"
+          color="#345C32"
         />
         <StatCard
           label="Unverified Suppliers"
@@ -156,11 +156,7 @@ export default function SuppliersPage() {
 
       {/* Control Actions Bar */}
       <div
-        className="flex flex-col sm:flex-row gap-4 justify-between items-center p-4 rounded-xl border"
-        style={{
-          backgroundColor: "var(--sr-surface)",
-          borderColor: "var(--sr-border)",
-        }}
+        className="flex flex-col sm:flex-row gap-4 justify-between items-center p-4 rounded-2xl border bg-white border-[#E4E8E3] shadow-sm"
       >
         <div className="relative w-full sm:max-w-xs">
           <input
@@ -168,17 +164,17 @@ export default function SuppliersPage() {
             placeholder="Search by name, category, or email..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full px-4 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-semibold focus:outline-none"
+            className="w-full px-4 py-2 rounded-xl border border-[#E4E8E3] bg-[#F7F9F7] text-xs font-semibold text-[#1E1E1E] placeholder:text-[#9AA0A6] focus:outline-none focus:ring-2 focus:ring-[#A7F0DD]/30 focus:border-[#345C32]"
           />
         </div>
       </div>
 
       {/* Suppliers Table Card */}
-      <div className="rounded-2xl border border-zinc-200 dark:border-zinc-900 bg-white dark:bg-zinc-900 overflow-hidden">
+      <div className="rounded-2xl border border-[#E4E8E3] bg-white overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs font-semibold">
             <thead>
-              <tr className="border-b border-zinc-100 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/20 text-zinc-450 text-[10px] uppercase tracking-wider">
+              <tr className="border-b border-[#E4E8E3] bg-[#F7F9F7] text-[#5F6368] text-[10px] uppercase tracking-wider font-extrabold">
                 <th className="py-3 px-6">Company</th>
                 <th className="py-3 px-6">Category</th>
                 <th className="py-3 px-6">Email / Phone</th>

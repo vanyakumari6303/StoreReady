@@ -160,20 +160,20 @@ export default function PromotionsPage() {
           <div className="flex gap-2.5">
             <button
               onClick={() => router.push("/promotions/create")}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-950 dark:bg-zinc-800 text-white text-xs font-bold shadow-sm hover:bg-zinc-900 transition-all"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#345C32] hover:bg-[#284926] text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" /> New Campaign
             </button>
 
             <button
               onClick={handleExport}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-bold hover:bg-zinc-50"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E4E8E3] bg-white text-xs font-bold text-[#345C32] hover:bg-[#F7F9F7] shadow-sm transition-all cursor-pointer"
               title="Backup JSON"
             >
               <Download className="w-3.5 h-3.5" /> Export
             </button>
 
-            <label className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-bold hover:bg-zinc-50 cursor-pointer">
+            <label className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E4E8E3] bg-white text-xs font-bold text-[#345C32] hover:bg-[#F7F9F7] shadow-sm transition-all cursor-pointer">
               <Upload className="w-3.5 h-3.5" /> Import
               <input type="file" onChange={handleImport} accept=".json" className="hidden" />
             </label>
@@ -185,7 +185,7 @@ export default function PromotionsPage() {
       {analytics && (
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
           <StatCard label="Active Campaigns" value={analytics.kpis.activeCount} sub="Currently running" />
-          <StatCard label="Scheduled Presets" value={analytics.kpis.scheduledCount} sub="Timing upcoming queue" color="var(--sr-primary)" />
+          <StatCard label="Scheduled Presets" value={analytics.kpis.scheduledCount} sub="Timing upcoming queue" color="#345C32" />
           <StatCard label="Expired / Archived" value={analytics.kpis.expiredCount} sub="History files" />
           <StatCard label="Total Redemptions" value={analytics.kpis.totalRedemptions} sub="Usage checkout counts" />
           <StatCard label="Discount Expenses" value={`₹${analytics.kpis.totalDiscount.toFixed(0)}`} sub="Influenced cost" color="var(--sr-error)" />
@@ -193,14 +193,14 @@ export default function PromotionsPage() {
       )}
 
       {/* Switch Layout View tabs */}
-      <div className="flex items-center justify-between border-b pb-3 border-zinc-200 dark:border-zinc-800 text-xs font-bold text-zinc-450">
+      <div className="flex items-center justify-between border-b pb-3 border-[#E4E8E3] text-xs font-bold text-[#5F6368]">
         <div className="flex gap-4">
           <button
             onClick={() => setViewMode("list")}
             className={`flex items-center gap-1 pb-1 border-b-2 ${
               viewMode === "list"
-                ? "border-zinc-950 dark:border-zinc-50 text-zinc-950 dark:text-zinc-50"
-                : "border-transparent"
+                ? "border-[#345C32] text-[#345C32]"
+                : "border-transparent text-[#5F6368] hover:text-[#1E1E1E]"
             }`}
           >
             <List className="w-4 h-4" /> Listing view
@@ -209,8 +209,8 @@ export default function PromotionsPage() {
             onClick={() => setViewMode("calendar")}
             className={`flex items-center gap-1 pb-1 border-b-2 ${
               viewMode === "calendar"
-                ? "border-zinc-950 dark:border-zinc-50 text-zinc-950 dark:text-zinc-50"
-                : "border-transparent"
+                ? "border-[#345C32] text-[#345C32]"
+                : "border-transparent text-[#5F6368] hover:text-[#1E1E1E]"
             }`}
           >
             <CalendarIcon className="w-4 h-4" /> Calendar view

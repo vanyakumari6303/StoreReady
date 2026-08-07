@@ -41,15 +41,11 @@ export default function AnalyticsFilters({
           <button
             key={opt.value}
             onClick={() => setTimeRange(opt.value)}
-            className={`px-3.5 py-2 rounded-lg text-xs font-black transition-all ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
               timeRange === opt.value
-                ? "shadow-xs"
-                : "text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
+                ? "bg-[#345C32] text-white shadow-sm"
+                : "text-[#5F6368] hover:text-[#1E1E1E] hover:bg-[#F7F9F7]"
             }`}
-            style={{
-              backgroundColor: timeRange === opt.value ? "var(--sr-primary)" : "transparent",
-              color: timeRange === opt.value ? "#2D3748" : undefined,
-            }}
           >
             {opt.label}
           </button>

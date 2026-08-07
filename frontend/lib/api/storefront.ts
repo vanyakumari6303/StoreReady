@@ -55,6 +55,12 @@ export async function fetchCustomerProfile(): Promise<any> {
   return res.data;
 }
 
+export async function updateCustomerProfile(data: { full_name: string }): Promise<any> {
+  const res = await api.put("/storefront/auth/me", data);
+  return res.data;
+}
+
+
 // Reviews
 export async function fetchProductReviews(productId: string): Promise<StorefrontReviewOut[]> {
   const res = await api.get<StorefrontReviewOut[]>(`/storefront/products/${productId}/reviews`);

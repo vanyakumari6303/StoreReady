@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, UTC
+from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, status
@@ -72,7 +72,7 @@ class GoogleAuthService:
             if u:
                 if tenant_id is None or u.tenant_id == tenant_id:
                     linked_user = u
-                    p.last_login = datetime.now(UTC)
+                    p.last_login = datetime.now(timezone.utc).replace(tzinfo=None)
                     p.provider_email = email
                     p.provider_name = full_name
                     p.provider_picture = avatar_url
@@ -80,7 +80,7 @@ class GoogleAuthService:
                     break
 
         if linked_user:
-            linked_user.last_login = datetime.now(UTC)
+            linked_user.last_login = datetime.now(timezone.utc).replace(tzinfo=None)
             if avatar_url and not linked_user.avatar_url:
                 linked_user.avatar_url = avatar_url
             db.add(linked_user)
@@ -88,60 +88,60 @@ class GoogleAuthService:
             await db.refresh(linked_user)
             return linked_user
 
-        # No existing link found: handle linking or creation within the appropriate tenant
+        # No existing link found: handle linking or creation
+        user_res = await db.execute(select(User).where(User.email == email))
+        user = user_res.scalars().first()
+
+        if user:
+            link = UserIdentityProvider(
+                user_id=user.id,
+                provider=IdentityProvider.GOOGLE,
+                provider_user_id=google_sub,
+                provider_email=email,
+                provider_name=full_name,
+                provider_picture=avatar_url,
+                last_login=datetime.now(timezone.utc).replace(tzinfo=None),
+            )
+            db.add(link)
+            user.email_verified = True
+            if avatar_url and not user.avatar_url:
+                user.avatar_url = avatar_url
+            user.last_login = datetime.now(timezone.utc).replace(tzinfo=None)
+            db.add(user)
+            await db.commit()
+            await db.refresh(user)
+            return user
+
         if tenant_id is not None:
-            user_res = await db.execute(select(User).where(User.tenant_id == tenant_id, User.email == email))
-            user = user_res.scalar_one_or_none()
+            user = User(
+                tenant_id=tenant_id,
+                email=email,
+                full_name=full_name or email.split("@")[0],
+                hashed_password=get_password_hash(uuid.uuid4().hex),
+                role=UserRole.OWNER,
+                google_id=google_sub,
+                avatar_url=avatar_url,
+                auth_provider="GOOGLE",
+                email_verified=True,
+                is_active=True,
+                last_login=datetime.now(timezone.utc).replace(tzinfo=None),
+            )
+            db.add(user)
+            await db.flush()
 
-            if user:
-                link = UserIdentityProvider(
-                    user_id=user.id,
-                    provider=IdentityProvider.GOOGLE,
-                    provider_user_id=google_sub,
-                    provider_email=email,
-                    provider_name=full_name,
-                    provider_picture=avatar_url,
-                    last_login=datetime.now(UTC),
-                )
-                db.add(link)
-                user.email_verified = True
-                if avatar_url and not user.avatar_url:
-                    user.avatar_url = avatar_url
-                user.last_login = datetime.now(UTC)
-                db.add(user)
-                await db.commit()
-                await db.refresh(user)
-                return user
-            else:
-                user = User(
-                    tenant_id=tenant_id,
-                    email=email,
-                    full_name=full_name or email.split("@")[0],
-                    hashed_password=get_password_hash(uuid.uuid4().hex),
-                    role=UserRole.OWNER,
-                    google_id=google_sub,
-                    avatar_url=avatar_url,
-                    auth_provider="GOOGLE",
-                    email_verified=True,
-                    is_active=True,
-                    last_login=datetime.now(UTC),
-                )
-                db.add(user)
-                await db.flush()
-
-                link = UserIdentityProvider(
-                    user_id=user.id,
-                    provider=IdentityProvider.GOOGLE,
-                    provider_user_id=google_sub,
-                    provider_email=email,
-                    provider_name=full_name,
-                    provider_picture=avatar_url,
-                    last_login=datetime.now(UTC),
-                )
-                db.add(link)
-                await db.commit()
-                await db.refresh(user)
-                return user
+            link = UserIdentityProvider(
+                user_id=user.id,
+                provider=IdentityProvider.GOOGLE,
+                provider_user_id=google_sub,
+                provider_email=email,
+                provider_name=full_name,
+                provider_picture=avatar_url,
+                last_login=datetime.now(timezone.utc).replace(tzinfo=None),
+            )
+            db.add(link)
+            await db.commit()
+            await db.refresh(user)
+            return user
         else:
             business_name = f"{full_name or email.split('@')[0]}'s Store"
             base_slug = _slugify(business_name)
@@ -167,7 +167,7 @@ class GoogleAuthService:
                 auth_provider="GOOGLE",
                 email_verified=True,
                 is_active=True,
-                last_login=datetime.now(UTC),
+                last_login=datetime.now(timezone.utc).replace(tzinfo=None),
             )
             db.add(user)
             await db.flush()
@@ -179,7 +179,7 @@ class GoogleAuthService:
                 provider_email=email,
                 provider_name=full_name,
                 provider_picture=avatar_url,
-                last_login=datetime.now(UTC),
+                last_login=datetime.now(timezone.utc).replace(tzinfo=None),
             )
             db.add(link)
             await db.commit()
@@ -225,7 +225,7 @@ class PhoneAuthService:
                 auth_provider="PHONE",
                 email_verified=True,
                 is_active=True,
-                last_login=datetime.now(UTC)
+                last_login=datetime.now(timezone.utc).replace(tzinfo=None)
             )
             db.add(user)
             await db.flush()
@@ -249,7 +249,7 @@ class PhoneAuthService:
                 user.customer_id = cust.id
                 db.add(user)
         else:
-            user.last_login = datetime.now(UTC)
+            user.last_login = datetime.now(timezone.utc).replace(tzinfo=None)
             db.add(user)
 
         # Check for provider linking link
@@ -266,12 +266,12 @@ class PhoneAuthService:
                 provider_user_id=phone_normalized,
                 provider_email=user.email,
                 provider_name=user.full_name,
-                last_login=datetime.now(UTC)
+                last_login=datetime.now(timezone.utc).replace(tzinfo=None)
             )
             db.add(link)
             await db.flush()
         else:
-            link.last_login = datetime.now(UTC)
+            link.last_login = datetime.now(timezone.utc).replace(tzinfo=None)
             db.add(link)
 
         return user

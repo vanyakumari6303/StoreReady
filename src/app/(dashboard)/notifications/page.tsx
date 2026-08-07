@@ -19,9 +19,10 @@ export default function NotificationsPage() {
       setNotifications(data);
     } catch (err: unknown) {
       console.error(err);
+      const e = err as { response?: { data?: { detail?: string } }; message?: string };
       setError(
-        err.response?.data?.detail ||
-        err.message ||
+        e.response?.data?.detail ||
+        e.message ||
         "Failed to load notifications from the backend API."
       );
     } finally {
